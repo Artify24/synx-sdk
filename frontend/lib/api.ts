@@ -109,7 +109,7 @@ function messageFrom(status: number, body: unknown): string {
     if (typeof b.message === "string") return b.message
     if (Array.isArray(b.detail) && b.detail[0]?.msg) return String(b.detail[0].msg)
   }
-  if (status === 0) return "Can't reach the Aegis server."
+  if (status === 0) return "Can't reach the Syrx server."
   return `Request failed (${status}).`
 }
 
@@ -220,7 +220,7 @@ async function request<T>(
     if (!opts.quiet) {
       toast.add({
         type: "error",
-        title: "Can't reach the Aegis server",
+        title: "Can't reach the Syrx server",
         description: "Check that the backend is running, then try again.",
       })
     }

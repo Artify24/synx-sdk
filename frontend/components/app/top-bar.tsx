@@ -34,7 +34,7 @@ const FEED: Record<FeedStatus, { label: string; tone: "signal" | "muted"; hint: 
   polling: {
     label: "Reconnecting",
     tone: "muted",
-    hint: "The live feed dropped. Aegis checks for changes every 10 seconds until it’s back.",
+    hint: "The live feed dropped. Syrx checks for changes every 10 seconds until it's back.",
   },
   offline: {
     label: "Offline",
@@ -255,7 +255,7 @@ export function UserMenu() {
 export function TopBar() {
   return (
     <header className="sticky top-0 z-30 -mx-5 flex h-16 items-center gap-3 bg-canvas/85 px-5 backdrop-blur-md sm:-mx-8 sm:px-8">
-      <Link href="/" aria-label="Aegis home" className="rounded-[7px] lg:hidden">
+      <Link href="/" aria-label="Syrx home" className="rounded-[7px] lg:hidden">
         <AegisMark className="size-7" />
       </Link>
       <WorkspaceSwitcher />

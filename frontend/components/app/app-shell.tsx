@@ -68,7 +68,7 @@ function ServerDown({ onRetry }: { onRetry: () => void }) {
           <EmptyMedia variant="icon">
             <ServerOffIcon />
           </EmptyMedia>
-          <EmptyTitle className="type-title">Can’t reach the Aegis server</EmptyTitle>
+          <EmptyTitle className="type-title">Can't reach the Syrx server</EmptyTitle>
           <EmptyDescription>
             The dashboard reads from the API at <span className="type-mono text-ink">{API_BASE_URL}</span>. Start
             the backend, then try again.

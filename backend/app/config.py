@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     SMTP_FROM: str = "no-reply@aegis.local"
     SMTP_USE_TLS: bool = True
     AEGIS_DATA_ENCRYPTION_KEY: Optional[str] = None
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+    GOOGLE_REDIRECT_URI: Optional[str] = None
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://localhost:8501",
@@ -63,6 +66,9 @@ class Settings(BaseSettings):
             "SMTP_USER",
             "SMTP_PASSWORD",
             "AEGIS_DATA_ENCRYPTION_KEY",
+            "GOOGLE_CLIENT_ID",
+            "GOOGLE_CLIENT_SECRET",
+            "GOOGLE_REDIRECT_URI",
         }
         for k, v in data.items():
             if isinstance(v, str):

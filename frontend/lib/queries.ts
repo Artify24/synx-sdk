@@ -208,7 +208,7 @@ export function mapExecutionDetail(raw: unknown): ExecutionDetail {
     toolsUsed,
     summary: str(d.prompt) || str(layer1.detected_intent) || "Agent run",
     tokens,
-    framework: str(context.framework, "Aegis SDK"),
+    framework: str(context.framework, "Syrx SDK"),
     prompt: str(d.prompt),
     response: str(d.output ?? d.response),
     tokensPrompt: num(cost.input_tokens ?? planner.input_tokens),
@@ -223,7 +223,7 @@ export function mapExecutionDetail(raw: unknown): ExecutionDetail {
       riskScore: layer1.risk_score === undefined ? null : num(layer1.risk_score),
       isSafe: validation.is_safe === undefined ? undefined : Boolean(validation.is_safe),
       reason: optStr(validation.reason),
-      guardModel: str(layer1.guard_model, "aegis-brain"),
+      guardModel: str(layer1.guard_model, "Syrx-brain"),
     },
     layer2: {
       piiDetected: Boolean(privacy.contains_pii),

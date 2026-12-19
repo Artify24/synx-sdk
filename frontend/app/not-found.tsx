@@ -9,7 +9,7 @@ export default function NotFound() {
         <p className="type-mono text-muted-ink">404</p>
         <h1 className="type-display-md text-ink">Page not found</h1>
         <p className="type-body text-muted-ink">
-          This address doesn&rsquo;t match a page in Aegis.
+          This address doesn&rsquo;t match a page in Syrx.
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button nativeButton={false} render={<Link href="/dashboard" />}>

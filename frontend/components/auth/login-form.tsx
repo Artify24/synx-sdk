@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react"
 
 import { type MeResponse, safeNext, useAuth } from "@/components/app/auth-provider"
 import { AuthHeading, AuthLink, CONTROL, FormError, Pending, settle } from "@/components/auth/bits"
+import { GoogleButton, GoogleDivider } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -19,10 +20,21 @@ interface LoginResponse {
 const COOKIE = { "X-Auth-Transport": "cookie" }
 const OPTS = { quiet: true, noRedirect: true, headers: COOKIE }
 
+const OAUTH_ERRORS: Record<string, string> = {
+  google_not_configured: "Google sign-in isn’t configured on this server yet.",
+  google_cancelled: "Google sign-in was cancelled.",
+  google_state_invalid: "Your Google sign-in session expired. Please try again.",
+  google_email_unverified: "Your Google email address isn’t verified.",
+  account_inactive: "This account is inactive.",
+  google_failed: "Couldn’t complete Google sign-in. Please try again.",
+}
+
 export function LoginForm() {
   const id = useId()
   const router = useRouter()
-  const next = safeNext(useSearchParams().get("next"))
+  const params = useSearchParams()
+  const next = safeNext(params.get("next"))
+  const oauthError = params.get("error")
   const { status, setSession, refreshUser } = useAuth()
 
   const [step, setStep] = useState<"password" | "code" | "sso">("password")
@@ -31,7 +43,7 @@ export function LoginForm() {
   const [code, setCode] = useState("")
   const [domain, setDomain] = useState("")
   const [challenge, setChallenge] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(oauthError ? OAUTH_ERRORS[oauthError] ?? OAUTH_ERRORS.google_failed : null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
 
@@ -145,7 +157,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={signIn} className="flex flex-col gap-5">
-      <AuthHeading title="Sign in to Aegis">
+      <AuthHeading title="Sign in to Syrx">
         New here? <AuthLink href="/register">Create an account</AuthLink>
       </AuthHeading>
       <Field>
@@ -166,6 +178,8 @@ export function LoginForm() {
         <Pending on={busy} done={done} />
         {done ? "Signed in" : "Sign in"}
       </Button>
+      <GoogleDivider />
+      <GoogleButton next={next} disabled={busy} />
       <Button type="button" variant="outline" size="lg" onClick={() => { setStep("sso"); setError(null) }}>
         Sign in with your company
       </Button>

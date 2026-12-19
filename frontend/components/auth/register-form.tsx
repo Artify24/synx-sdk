@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useId, useState } from "react"
 
 import { AuthHeading, AuthLink, CONTROL, FormError, Pending } from "@/components/auth/bits"
+import { GoogleButton, GoogleDivider } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -77,6 +78,8 @@ export function RegisterForm() {
         <Pending on={register.isPending} />
         Create account
       </Button>
+      <GoogleDivider />
+      <GoogleButton disabled={register.isPending} />
     </form>
   )
 }

@@ -64,7 +64,7 @@ export function RulesScreen() {
     <>
       <PageHeader
         title="Rules"
-        description="Tell your agents in plain English what they must never do and what needs a person first. Aegis checks each request against every rule that’s on."
+        description="Tell your agents in plain English what they must never do and what needs a person first. Syrx checks each request against every rule that's on."
         actions={
           perms.canEdit && list.length > 0 ? (
             <Button onClick={() => setCreating(true)}>
@@ -372,7 +372,7 @@ function ReadingGuide() {
     <section aria-labelledby={headingId} className="card-live flex flex-col gap-4 rounded-[16px] bg-surface p-5 ring-1 ring-hairline sm:p-6">
       <div className="flex flex-col gap-1">
         <h2 id={headingId} className="type-title text-ink">
-          How Aegis reads a rule
+          How Syrx reads a rule
         </h2>
         <p className="type-small text-muted-ink">It looks for a few words, not the meaning of the whole sentence.</p>
       </div>

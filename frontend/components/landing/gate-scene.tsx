@@ -287,7 +287,7 @@ export default function GateScene({ className }: { className?: string }) {
         labelDetail.current.textContent = item.detail
       }
       const text =
-        kind === "held" ? "Waiting for a person" : kind === "approved" ? "Approved by Dana, receipt signed" : "Blocked by Aegis"
+        kind === "held" ? "Waiting for a person" : kind === "approved" ? "Approved by Dana, receipt signed" : "Blocked by Syrx"
       const stateEl = labelState.current
       window.clearTimeout(swapTimer)
       if (kind === "approved" && el.style.opacity === "1") {

@@ -90,7 +90,7 @@ export function ConnectAgent({
         >
           open Requests
         </Link>{" "}
-        to see each request and what Aegis decided.
+        to see each request and what Syrx decided.
       </p>
     </section>
   )

@@ -135,7 +135,7 @@ export function deriveModel(input: {
       "CANCELLED",
     ].includes(oc)
   const candidate = String((stopped ? input.displayModel : input.displayModel || input.model) || "").trim()
-  if (!candidate || candidate.toLowerCase() === "unknown" || candidate === "llama3-70b-8192") return "Aegis"
+  if (!candidate || candidate.toLowerCase() === "unknown" || candidate === "llama3-70b-8192") return "Syrx"
   return candidate
 }
 

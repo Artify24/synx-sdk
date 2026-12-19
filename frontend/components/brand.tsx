@@ -40,7 +40,7 @@ export function Wordmark({
   return (
     <Link
       href={href}
-      aria-label="Aegis home"
+      aria-label="Syrx home"
       onClick={(e) => {
         onClick?.()
         if (href !== "/" || pathname !== "/") return
@@ -56,7 +56,7 @@ export function Wordmark({
       )}
     >
       <AegisMark />
-      Aegis
+      Syrx
     </Link>
   )
 }

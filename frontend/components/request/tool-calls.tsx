@@ -112,7 +112,7 @@ function CallRow({ tc, defaultOpen }: { tc: ToolCallDetail; defaultOpen: boolean
                 tone === "held"
                   ? "No result yet. The call runs after a person approves it."
                   : tone === "blocked"
-                    ? "No result. Aegis stopped the call before it ran."
+                    ? "No result. Syrx stopped the call before it ran."
                     : "The tool returned nothing."
               }
             />

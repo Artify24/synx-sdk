@@ -106,7 +106,7 @@ export function readRule(text: string): RuleReading {
       limit,
       hint: limit.money
         ? null
-        : `Aegis reads “${limit.phrase}” as an amount of money, so this rule only checks calls that move money.`,
+        : `Syrx reads “${limit.phrase}” as an amount of money, so this rule only checks calls that move money.`,
     }
   }
   if (wantsBlocking) {
@@ -115,7 +115,7 @@ export function readRule(text: string): RuleReading {
       action: "block",
       limit: null,
       hint: mixed
-        ? "It mentions approval too, but Aegis will usually block. To have a person decide instead, add “without approval” or “requires approval”."
+        ? "It mentions approval too, but Syrx will usually block. To have a person decide instead, add “without approval” or “requires approval”."
         : null,
     }
   }
@@ -125,13 +125,13 @@ export function readRule(text: string): RuleReading {
   return {
     action: "unclear",
     limit: null,
-    hint: "Aegis can’t tell what to do with this rule. Start it with “Never” or “Block” to refuse matching calls, or say they “need approval” to have a person decide.",
+    hint: "Syrx can't tell what to do with this rule. Start it with “Never” or “Block” to refuse matching calls, or say they “need approval” to have a person decide.",
   }
 }
 
 /** One sentence on what happens to a call the rule matches. */
 export function describeReading(r: RuleReading): string {
-  if (r.action === "unclear") return "Aegis finds nothing to block or hold in it."
+  if (r.action === "unclear") return "Syrx finds nothing to block or hold in it."
   const calls = r.limit ? `Calls that move more than ${r.limit.label}` : "Calls that match"
   return r.action === "block" ? `${calls} are refused.` : `${calls} wait in Approvals until a person decides.`
 }

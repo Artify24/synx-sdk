@@ -55,7 +55,7 @@ export function RulesSection() {
             Write the rules in plain English
           </h2>
           <p className="max-w-[30rem] type-body-lg text-body">
-            Each rule is one line of code. Aegis checks the request against your
+            Each rule is one line of code. Syrx checks the request against your
             rules before the model plans, and checks the answer again before it
             goes out. You can also limit a single run to the tools it needs.
           </p>

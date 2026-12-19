@@ -91,7 +91,7 @@ export function SiteNav() {
                 href={REPO_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Aegis on GitHub"
+                aria-label="Syrx on GitHub"
               />
             }
           >

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from app.database import connect_to_mongo, close_mongo_connection, get_database, setup_indexes
-from app.routers import auth, projects, executions, websocket, policies, logs, risk, analytics, workspaces, api_keys, sdk, approvals, sso
+from app.routers import auth, google_auth, projects, executions, websocket, policies, logs, risk, analytics, workspaces, api_keys, sdk, approvals, sso
 from app.routers.executions import sdk_router as executions_sdk_router
 from app.services.approval_service import (
     expire_stale_approvals,
@@ -164,6 +164,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth.router)
+app.include_router(google_auth.router)
 app.include_router(sso.router)
 app.include_router(workspaces.router)
 app.include_router(projects.router)

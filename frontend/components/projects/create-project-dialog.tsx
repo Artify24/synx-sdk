@@ -64,7 +64,7 @@ export function CreateProjectDialog({ open, onOpenChange }: { open: boolean; onO
               <DialogTitle className="type-title">{created.project.name} is ready</DialogTitle>
               <DialogDescription>
                 {created.key
-                  ? "Here is its API key. Your agent sends it with every request, so Aegis knows which project the request belongs to."
+                  ? "Here is its API key. Your agent sends it with every request, so Syrx knows which project the request belongs to."
                   : "Open the project to create its API key. Your agent sends the key with every request."}
               </DialogDescription>
             </DialogHeader>

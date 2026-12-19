@@ -220,7 +220,7 @@ export function RequestDetailScreen({ id, projectId }: { id: string; projectId?:
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
-          <Card title="How Aegis decided" description="Each check this request went through, in order.">
+          <Card title="How Syrx decided" description="Each check this request went through, in order.">
             <DecisionTrail steps={buildTrail(d, latest)} />
           </Card>
 

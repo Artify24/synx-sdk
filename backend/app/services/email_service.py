@@ -48,7 +48,7 @@ class SMTPEmailSender:
         port: int = 587,
         username: str | None = None,
         password: str | None = None,
-        from_addr: str = "no-reply@aegis.local",
+        from_addr: str = "no-reply@syrx.local",
         use_tls: bool = True,
     ) -> None:
         self.host = host
@@ -82,6 +82,7 @@ class SMTPEmailSender:
             text_body=text_body,
             html_body=html_body,
         )
+        logger.info("[Email:SMTP] Sent To=%s Subject=%r", to, subject)
 
 
 _console_sender = ConsoleEmailSender()

@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app/app-shell"
 import { AuthProvider } from "@/components/app/auth-provider"
 
 export const metadata: Metadata = {
-  title: { default: "Overview", template: "%s · Aegis" },
+  title: { default: "Overview", template: "%s · Syrx" },
   robots: { index: false, follow: false },
 }
 

@@ -42,7 +42,7 @@ export function ToolScopeCard({ className }: { className?: string }) {
         </h2>
         <p className="type-small text-muted-ink">
           Rules cover every run. To narrow one task further, pass the tools it needs to{" "}
-          <code className="type-mono text-ink">agent.run</code>, and Aegis refuses a call to any other tool.
+          <code className="type-mono text-ink">agent.run</code>, and Syrx refuses a call to any other tool.
         </p>
       </div>
 

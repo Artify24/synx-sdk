@@ -118,14 +118,14 @@ def test_quoted_empty_redis_url_and_quoted_settings_fall_back_safely(
         _env_file=None,
         JWT_SECRET='"test-secret"',
         ENVIRONMENT='"production"',
-        COOKIE_SECURE='"true"',
+        COOKIE_SECURE='"true"',  # type: ignore[arg-type]
         COOKIE_SAMESITE='"none"',
         REDIS_URL='""',
-        CORS_ORIGINS='\'["https://aegis-sdk-pi.vercel.app"]\'',
+        CORS_ORIGINS='\'["https://syrx-sdk.vercel.app/"]\'',
     )
     assert s.JWT_SECRET == "test-secret"
     assert s.ENVIRONMENT == "production"
     assert s.COOKIE_SECURE is True
     assert s.COOKIE_SAMESITE == "none"
     assert s.REDIS_URL is None
-    assert s.CORS_ORIGINS == ["https://aegis-sdk-pi.vercel.app"]
+    assert s.CORS_ORIGINS == ["https://syrx-sdk.vercel.app/"]

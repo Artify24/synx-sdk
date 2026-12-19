@@ -31,13 +31,13 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Aegis: tool-call security for AI agents",
-    template: "%s · Aegis",
+    default: "Syrx: tool-call security for AI agents",
+    template: "%s · Syrx",
   },
   description:
-    "Aegis checks each tool call your AI agent makes before it runs. Routine calls pass, risky ones wait for a person, and every decision comes back signed.",
+    "Syrx checks each tool call your AI agent makes before it runs. Routine calls pass, risky ones wait for a person, and every decision comes back signed.",
   openGraph: {
-    title: "Aegis: tool-call security for AI agents",
+    title: "Syrx: tool-call security for AI agents",
     description:
       "Screen prompts on a local model, write rules in plain English, and get an Ed25519-signed receipt for every approval.",
     type: "website",

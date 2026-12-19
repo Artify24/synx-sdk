@@ -81,7 +81,7 @@ export function Hero() {
               Nothing risky runs without you.
             </h1>
             <p data-enter className="hero-copy max-w-[30rem] type-body-lg text-[var(--rail-icon)]">
-              Aegis is tool-call security for AI agents. It checks every call before it runs, holds the risky ones
+              Syrx is tool-call security for AI agents. It checks every call before it runs, holds the risky ones
               for a person, and signs each decision.
             </p>
             <div data-enter className="hero-copy flex flex-col gap-3">

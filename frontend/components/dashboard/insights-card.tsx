@@ -80,7 +80,7 @@ function useInsights() {
         id: "blocked-share",
         kind: "risk",
         parts: [
-          "Aegis blocked ",
+          "Syrx blocked ",
           { em: formatCount(k.blockedExecutions) },
           " of ",
           formatCount(k.totalExecutions),

@@ -32,7 +32,7 @@ type Category = (typeof CATEGORIES)[number]["value"]
 const SECTIONS: DocSection[] = [
   {
     id: "quickstart",
-    title: "Start using Aegis (zero-config)",
+    title: "Start using Syrx (zero-config)",
     category: "getting-started",
     badge: "Start here",
     description:
@@ -41,10 +41,10 @@ const SECTIONS: DocSection[] = [
       <div className="flex flex-col gap-5">
         <p className="type-body text-body">
           You only need two credentials: your <code className="type-mono text-ink">AEGIS_API_KEY</code> from
-          the Aegis dashboard and your LLM provider key (such as{" "}
+          the Syrx dashboard and your LLM provider key (such as{" "}
           <code className="type-mono text-ink">OPENAI_API_KEY</code> or{" "}
           <code className="type-mono text-ink">GROQ_API_KEY</code>). When{" "}
-          <code className="type-mono text-ink">api_key</code> is provided, Aegis automatically configures
+          <code className="type-mono text-ink">api_key</code> is provided, Syrx automatically configures
           telemetry, dashboard approvals, Ed25519 receipt verification keys, encrypted parked-run
           persistence, and active workspace rules.
         </p>
@@ -54,7 +54,7 @@ const SECTIONS: DocSection[] = [
             {
               step: "1",
               title: "Create a project",
-              text: "Sign in to Aegis, create a project, and copy its default API key.",
+              text: "Sign in to Syrx, create a project, and copy its default API key.",
             },
             {
               step: "2",
@@ -64,7 +64,7 @@ const SECTIONS: DocSection[] = [
             {
               step: "3",
               title: "Pass only your key",
-              text: "Aegis bootstraps rules, keys, HITL, and telemetry on startup.",
+              text: "Syrx bootstraps rules, keys, HITL, and telemetry on startup.",
             },
           ].map((item) => (
             <div
@@ -81,7 +81,7 @@ const SECTIONS: DocSection[] = [
         <CodePanel
           title=".env"
           copyLabel="Copy env config"
-          code={`# 1. Your Aegis Cloud Project Key (auto-configures telemetry, HITL, keys & rules)
+          code={`# 1. Your Syrx Cloud Project Key (auto-configures telemetry, HITL, keys & rules)
 AEGIS_API_KEY=agk_live_your_project_key
 
 # 2. Your external LLM provider key
@@ -145,7 +145,7 @@ if __name__ == "__main__":
       <div className="flex flex-col gap-5">
         <p className="type-body text-body">
           <code className="type-mono text-ink">aegis-security-sdk</code> supports Python 3.10 through
-          3.14. On first <code className="type-mono text-ink">initialize()</code>, Aegis downloads
+          3.14. On first <code className="type-mono text-ink">initialize()</code>, Syrx downloads
           and SHA-256 verifies its local quantized Qwen 0.5B MicroBrain GGUF model, or you can
           pre-warm it in container builds.
         </p>
@@ -205,7 +205,7 @@ export AEGIS_OFFLINE=true`}
           },
           {
             title: "Layer 5: Scrubbed cloud telemetry",
-            body: "Secret-scrubbed ExecutionReport payloads stream asynchronously to Aegis Cloud with canonical outcomes, token cost attribution, and live WebSocket updates.",
+            body: "Secret-scrubbed ExecutionReport payloads stream asynchronously to Syrx Cloud with canonical outcomes, token cost attribution, and live WebSocket updates.",
           },
         ].map((layer) => (
           <div
@@ -290,7 +290,7 @@ if res.status == "PARKED":
     content: (
       <div className="flex flex-col gap-5">
         <p className="type-body text-body">
-          Aegis supports <code className="type-mono text-ink">enforce</code> (fail-closed blocking)
+          Syrx supports <code className="type-mono text-ink">enforce</code> (fail-closed blocking)
           and <code className="type-mono text-ink">monitor</code> (shadow audit). Rules created in
           the dashboard <strong>Rules</strong> page sync automatically at startup alongside any
           rules passed via <code className="type-mono text-ink">.with_policy([...])</code>.

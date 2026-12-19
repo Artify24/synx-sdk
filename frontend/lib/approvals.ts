@@ -232,7 +232,7 @@ export function approvalErrorMessage(err: unknown): { status?: number; message: 
   const detail = generic ? "" : err.message
   switch (err.status) {
     case 0:
-      return { status: 0, message: "Can't reach the Aegis server. The decision wasn't saved." }
+      return { status: 0, message: "Can't reach the Syrx server. The decision wasn't saved." }
     case 403:
       return {
         status: 403,

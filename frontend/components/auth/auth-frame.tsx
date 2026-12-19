@@ -16,7 +16,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="flex items-center justify-center gap-6 pb-2 type-small text-muted-ink">
         <Link href="/" className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          Aegis home
+          Syrx home
         </Link>
         <a
           href={REPO_URL}

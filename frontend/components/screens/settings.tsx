@@ -120,7 +120,7 @@ function SignOutCard() {
   const { signOut } = useAuth()
   return (
     <section className={`${CARD} sm:flex-row sm:items-center sm:justify-between`} aria-label="Sign out">
-      <p className="type-small text-muted-ink">Sign out of Aegis on this device.</p>
+      <p className="type-small text-muted-ink">Sign out of Syrx on this device.</p>
       <Button variant="outline" onClick={() => void signOut()}>
         <LogOutIcon data-icon="inline-start" aria-hidden="true" />
         Sign out

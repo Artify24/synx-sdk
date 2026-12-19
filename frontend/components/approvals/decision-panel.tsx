@@ -216,7 +216,7 @@ export function DecisionPanel({
           open ? "bg-held-tint/60 ring-held/30" : "bg-surface-2 ring-hairline"
         )}
       >
-        <p className="type-small font-medium text-ink">Why Aegis held it</p>
+        <p className="type-small font-medium text-ink">Why Syrx held it</p>
         <p className="type-small text-ink">
           {reasonIsRule ? <span className="text-muted-ink">Your rule: </span> : null}
           {reason || "A rule asks for a person before this runs."}
@@ -474,7 +474,7 @@ function Outcome({ approval, onNext }: { approval: ApprovalRecord; onNext?: () =
               ? "Nobody decided before the hold expired. The call never ran."
               : approval.status === "CANCELLED"
                 ? "The hold was cancelled. The call never ran."
-                : "The hold ran out of time. Aegis closes it in a moment."}
+                : "The hold ran out of time. Syrx closes it in a moment."}
       </p>
       {approval.decision_reason ? (
         <blockquote className="border-l-2 border-hairline-strong pl-3 type-small text-ink">{approval.decision_reason}</blockquote>

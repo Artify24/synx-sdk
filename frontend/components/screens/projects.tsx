@@ -37,7 +37,7 @@ export function ProjectsScreen() {
     <>
       <PageHeader
         title="Projects"
-        description="A project is one agent. Its API key tells Aegis which agent sent each request."
+        description="A project is one agent. Its API key tells Syrx which agent sent each request."
       />
 
       {projects.isPending ? (

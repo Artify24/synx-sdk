@@ -145,7 +145,7 @@ export function ApprovalsScreen() {
     <>
       <PageHeader
         title="Approvals"
-        description="Calls Aegis held until a person decides. The agent waits for your answer, and every approval gets a signed receipt."
+        description="Calls Syrx held until a person decides. The agent waits for your answer, and every approval gets a signed receipt."
         className={cn(focusId && "hidden lg:flex")}
       />
 

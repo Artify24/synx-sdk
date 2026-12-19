@@ -280,7 +280,7 @@ export function SsoCard({ workspaceId }: { workspaceId: string }) {
           Single sign-on
         </h2>
         <p className="type-small text-muted-ink">
-          Let people with your company email sign in through your identity provider (OpenID Connect). Aegis adds them to
+          Let people with your company email sign in through your identity provider (OpenID Connect). Syrx adds them to
           this workspace the first time they do. Members aren&rsquo;t listed here yet, so check who joined in your
           provider.
         </p>

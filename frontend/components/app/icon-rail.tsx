@@ -160,7 +160,7 @@ export function IconRail() {
         aria-hidden="true"
         className="pointer-events-none absolute top-0 left-2.5 size-11 rounded-full bg-signal opacity-0 will-change-transform"
       />
-      <Link href="/" aria-label="Aegis home" className="rail-link grid size-11 place-items-center rounded-full">
+      <Link href="/" aria-label="Syrx home" className="rail-link grid size-11 place-items-center rounded-full">
         <AegisMark onRail className="rail-icon size-7" />
       </Link>
 

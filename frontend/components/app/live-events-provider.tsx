@@ -124,7 +124,7 @@ export function LiveEventsProvider({ children }: { children: React.ReactNode }) 
             type: "warning",
             priority: "high",
             title: `${a.tool_name || "A call"} is waiting for you`,
-            description: a.reason || "Aegis held this call until a person decides.",
+            description: a.reason || "Syrx held this call until a person decides.",
             actionProps: {
               children: "Review",
               onClick: () => routerRef.current.push(`/dashboard/approvals?focus=${encodeURIComponent(a.approval_id)}`),

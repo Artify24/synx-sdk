@@ -53,7 +53,7 @@ describe("outcome and displayModel derivation", () => {
         status: "BLOCKED",
         outcome: "SECURITY_BLOCK",
       })
-    ).toBe("Aegis")
+    ).toBe("Syrx")
 
     expect(
       deriveModel({
@@ -62,7 +62,7 @@ describe("outcome and displayModel derivation", () => {
         status: "PARKED",
         outcome: "POLICY_VIOLATION",
       })
-    ).toBe("Aegis")
+    ).toBe("Syrx")
 
     expect(
       deriveModel({

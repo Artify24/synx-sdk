@@ -59,7 +59,7 @@ export function RecentBlocks({ className }: { className?: string }) {
           <h2 id="blocks-title" className="type-title text-ink">
             Blocked and high-risk requests
           </h2>
-          <p className="type-small text-muted-ink">The latest requests Aegis stopped or rated high risk.</p>
+          <p className="type-small text-muted-ink">The latest requests Syrx stopped or rated high risk.</p>
         </div>
         {(q.data ?? []).length ? (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>

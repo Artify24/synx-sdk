@@ -5,7 +5,7 @@ import { AuthProvider } from "@/components/app/auth-provider"
 import { AuthFrame } from "@/components/auth/auth-frame"
 
 export const metadata: Metadata = {
-  title: { default: "Sign in", template: "%s · Aegis" },
+  title: { default: "Sign in", template: "%s · Syrx" },
   robots: { index: false, follow: false },
 }
 

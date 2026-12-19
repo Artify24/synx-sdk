@@ -18,7 +18,10 @@ if (typeof window !== "undefined") {
 }
 
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { ready: Promise<void> }
+  startViewTransition?: (update: () => void) => {
+    ready: Promise<void>
+    finished?: Promise<void>
+  }
 }
 
 /**
@@ -33,7 +36,7 @@ export function useThemeChange() {
     (next: string) => {
       const doc = document as ViewTransitionDocument
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      if (!doc.startViewTransition || reduced || next === theme) {
+      if (!doc.startViewTransition || reduced || document.hidden || next === theme) {
         setTheme(next)
         return
       }
@@ -45,12 +48,18 @@ export function useThemeChange() {
       const transition = doc.startViewTransition(() => {
         flushSync(() => setTheme(next))
       })
-      void transition.ready.then(() => {
-        document.documentElement.animate(
-          { clipPath: [`circle(0px at ${from.x}px ${from.y}px)`, `circle(${radius}px at ${from.x}px ${from.y}px)`] },
-          { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
-        )
-      })
+      void transition.ready
+        .then(() => {
+          if (document.hidden) return
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${from.x}px ${from.y}px)`, `circle(${radius}px at ${from.x}px ${from.y}px)`] },
+            { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+          )
+        })
+        .catch(() => {
+          // Browsers abort view transitions if the document becomes hidden or another transition starts.
+        })
+      void transition.finished?.catch(() => {})
     },
     [theme, setTheme]
   )

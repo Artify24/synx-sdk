@@ -136,7 +136,7 @@ export function RuleDialog({
                 <FieldError id={`${id}-rule-help`}>{nameError}</FieldError>
               ) : (
                 <FieldDescription id={`${id}-rule-help`}>
-                  One sentence. Aegis looks for words like &ldquo;never&rdquo;, &ldquo;block&rdquo; and &ldquo;approval&rdquo;.
+                  One sentence. Syrx looks for words like &ldquo;never&rdquo;, &ldquo;block&rdquo; and &ldquo;approval&rdquo;.
                 </FieldDescription>
               )}
             </Field>
@@ -155,7 +155,7 @@ export function RuleDialog({
                 aria-describedby={`${id}-details-help`}
                 className={CONTROL}
               />
-              <FieldDescription id={`${id}-details-help`}>Aegis reads these together with the rule.</FieldDescription>
+              <FieldDescription id={`${id}-details-help`}>Syrx reads these together with the rule.</FieldDescription>
             </Field>
           </FieldGroup>
 
@@ -165,11 +165,11 @@ export function RuleDialog({
             className="flex flex-col gap-2 rounded-[12px] bg-surface-2 p-4 ring-1 ring-hairline"
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="type-small text-muted-ink">How Aegis reads it</span>
+              <span className="type-small text-muted-ink">How Syrx reads it</span>
               {text ? <ReadingChip action={reading.action} /> : null}
             </div>
             <p className="type-small text-ink">
-              {text ? describeReading(reading) : "Write the rule to see what Aegis will do with it."}
+              {text ? describeReading(reading) : "Write the rule to see what Syrx will do with it."}
             </p>
             {text && reading.hint ? <p className="type-small text-body">{reading.hint}</p> : null}
           </div>

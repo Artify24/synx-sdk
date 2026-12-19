@@ -150,7 +150,7 @@ function EnrollDialog({
         {enrollment && step === "key" ? (
           <div className="grid gap-5">
             <DialogHeader>
-              <DialogTitle className="type-title">Add Aegis to your authenticator app</DialogTitle>
+              <DialogTitle className="type-title">Add Syrx to your authenticator app</DialogTitle>
               <DialogDescription>
                 Enter this key in Google Authenticator, 1Password or any app that makes 6-digit codes.
               </DialogDescription>

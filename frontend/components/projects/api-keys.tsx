@@ -151,7 +151,7 @@ export function ApiKeysCard({ project, canManage, className }: { project: Projec
 
       {allOff ? (
         <p className="mx-5 mb-5 rounded-[10px] bg-blocked-tint px-3 py-2 type-small text-blocked-ink sm:mx-6">
-          Every key is off, so Aegis refuses all requests from this project.
+          Every key is off, so Syrx refuses all requests from this project.
         </p>
       ) : null}
       {!canManage ? (
@@ -419,7 +419,7 @@ function RotateKeyDialog({
             <AlertDialogHeader>
               <AlertDialogTitle className="type-title">Rotate {k?.name}?</AlertDialogTitle>
               <AlertDialogDescription>
-                Aegis creates a new key and deletes this one. Agents still sending{" "}
+                Syrx creates a new key and deletes this one. Agents still sending{" "}
                 <span className="type-mono text-ink">{k?.prefix}…</span> are refused right away, so have the new key ready
                 to put in place.
               </AlertDialogDescription>

@@ -75,8 +75,8 @@ export function RequestsScreen() {
         title="Requests"
         description={
           project
-            ? `Every request ${project.name} sent through Aegis, newest first. New ones appear as they arrive.`
-            : "Every request your agents sent through Aegis, newest first."
+            ? `Every request ${project.name} sent through Syrx, newest first. New ones appear as they arrive.`
+            : "Every request your agents sent through Syrx, newest first."
         }
       />
 
@@ -187,7 +187,7 @@ export function RequestsScreen() {
                   <>
                     <p className="type-body text-ink">No requests from {project?.name ?? "this project"} yet.</p>
                     <p className="max-w-[56ch] type-small text-muted-ink">
-                      Point your agent at Aegis with this project’s API key. Each request shows up here the moment it
+                      Point your agent at Syrx with this project's API key. Each request shows up here the moment it
                       is checked.
                     </p>
                     {projectId ? (
