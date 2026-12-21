@@ -9,7 +9,7 @@ from aegis.packages.policy.base import PolicyViolationError
 
 @pytest.fixture(autouse=True)
 def _stub_scanner_engine(monkeypatch):
-    from aegis.packages.brain.qwen_engine import _deterministic_prescan
+    from aegis.packages.brain.guards import _deterministic_prescan
 
     class _DetEngine:
         def predict(self, text: str, mode: str = "prompt"):

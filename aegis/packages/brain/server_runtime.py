@@ -38,8 +38,16 @@ from .model_store import _locked_download
 
 logger = logging.getLogger(__name__)
 
-# Fallback pinned release tag in case GitHub /releases/latest API is rate-limited.
-_FALLBACK_LLAMA_TAG = "b5124"
+# Fallback pinned release tag with Qwen3.5 (qwen35) support in case GitHub API is rate-limited.
+_FALLBACK_LLAMA_TAG = "b13435"
+_TAG_MARKER = ".llama_tag"
+_DIRECT_ARCHIVE_PATTERNS = {
+    "win-cpu-x64": "bin-win-cpu-x64.zip",
+    "macos-arm64": "bin-macos-arm64.tar.gz",
+    "macos-x64": "bin-macos-x64.tar.gz",
+    "ubuntu-x64": "bin-ubuntu-x64.tar.gz",
+    "ubuntu-arm64": "bin-ubuntu-arm64.tar.gz",
+}
 _GITHUB_API_LATEST = "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest"
 _GITHUB_API_TAG = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/{tag}"
 _DEFAULT_DOWNLOAD_TIMEOUT = 120.0
@@ -127,27 +135,47 @@ def _download_llama_server(platform_key: str, exe_name: str, cache_dir: Path) ->
 
     with _locked_download(lock_path, timeout=300.0):
         existing = _find_binary_in_dir(cache_dir, exe_name)
-        if existing is not None:
+        tag_marker = cache_dir / _TAG_MARKER
+        if existing is not None and tag_marker.is_file():
             return existing
 
         headers = {"Accept": "application/vnd.github+json", "User-Agent": "aegis-security-sdk"}
         with httpx.Client(follow_redirects=True, timeout=_DEFAULT_DOWNLOAD_TIMEOUT, headers=headers) as client:
             asset: Optional[dict[str, Any]] = None
+            chosen_tag = ""
+            lookup_errors: list[str] = []
             for url in (_GITHUB_API_LATEST, _GITHUB_API_TAG.format(tag=_FALLBACK_LLAMA_TAG)):
                 try:
                     resp = client.get(url)
                     if resp.status_code != 200:
+                        lookup_errors.append(f"{url} -> HTTP {resp.status_code}")
                         continue
-                    candidate = _select_asset(resp.json().get("assets", []), platform_key)
+                    rel = resp.json()
+                    candidate = _select_asset(rel.get("assets", []), platform_key)
                     if candidate is not None:
                         asset = candidate
+                        chosen_tag = str(rel.get("tag_name") or _FALLBACK_LLAMA_TAG)
                         break
+                    lookup_errors.append(f"{url} -> no matching asset")
                 except Exception as exc:
+                    lookup_errors.append(f"{url} -> {exc}")
                     logger.debug("Release metadata lookup failed for %s: %s", url, exc)
 
+            # Direct release URL fallback bypasses GitHub API 60 req/hr rate limits completely.
+            if asset is None and platform_key in _DIRECT_ARCHIVE_PATTERNS:
+                direct_name = f"llama-{_FALLBACK_LLAMA_TAG}-{_DIRECT_ARCHIVE_PATTERNS[platform_key]}"
+                asset = {
+                    "name": direct_name,
+                    "browser_download_url": (
+                        f"https://github.com/ggml-org/llama.cpp/releases/download/{_FALLBACK_LLAMA_TAG}/{direct_name}"
+                    ),
+                }
+                chosen_tag = _FALLBACK_LLAMA_TAG
+
             if asset is None:
+                detail = "; ".join(lookup_errors)
                 raise BrainDependencyError(
-                    f"No prebuilt llama-server binary found for platform '{platform_key}'. "
+                    f"No prebuilt llama-server binary found for platform '{platform_key}' ({detail}). "
                     "Set AEGIS_LLAMA_SERVER_PATH=/path/to/llama-server."
                 )
 
@@ -191,6 +219,10 @@ def _download_llama_server(platform_key: str, exe_name: str, cache_dir: Path) ->
             for lib in resolved.parent.glob("*.dylib*"):
                 if lib.is_file() and not lib.is_symlink():
                     lib.chmod(0o755)
+        try:
+            tag_marker.write_text(chosen_tag or _FALLBACK_LLAMA_TAG, encoding="utf-8")
+        except OSError:
+            pass
         return resolved
 
 
@@ -210,8 +242,11 @@ def ensure_llama_server(*, download: Optional[bool] = None) -> str:
     platform_key, exe_name = _platform_tag()
     cache_dir = _bin_cache_dir(platform_key)
     cached = _find_binary_in_dir(cache_dir, exe_name)
-    if cached is not None:
+    tag_marker = cache_dir / _TAG_MARKER
+    if cached is not None and tag_marker.is_file():
         return str(cached)
+    if cached is not None and not tag_marker.is_file():
+        logger.info("Upgrading stale cached llama-server (missing %s) for Qwen3.5/Kev support...", _TAG_MARKER)
 
     offline = os.getenv("AEGIS_OFFLINE", "").strip().lower() in {"1", "true", "yes"}
     if not _auto_download_enabled(download) or offline:
@@ -277,8 +312,7 @@ class LlamaServerClient:
             "-t",
             str(n_threads),
         ]
-        if not verbose:
-            cmd.append("--log-disable")
+        # Keep stderr enabled (stdout is DEVNULL when not verbose) so early exit errors are always visible.
 
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         stdout_target = None if verbose else subprocess.DEVNULL
@@ -339,6 +373,55 @@ class LlamaServerClient:
 
         content = data.get("content", "")
         return {"choices": [{"text": content}]}
+
+    def score_options(
+        self,
+        prompt: str,
+        options: tuple[str, ...],
+    ) -> dict[str, float]:
+        """
+        Return raw single-token log-probabilities for exact single-letter *options*
+        (e.g. ("A", "B") or ("A".."H")) using grammar-constrained `n_predict=1`
+        with `cache_prompt=True` so repeated scope checks reuse the KV prefix.
+        """
+        grammar = 'root ::= ' + ' | '.join(f'"{o}"' for o in options)
+        payload: dict[str, Any] = {
+            "prompt": prompt,
+            "n_predict": 1,
+            "temperature": 0.0,
+            "n_probs": max(16, len(options) * 4),
+            "cache_prompt": True,
+            "grammar": grammar,
+            "stream": False,
+        }
+        with self._lock:
+            resp = self._http.post("/completion", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+
+        scores: dict[str, float] = {}
+        comp_probs = data.get("completion_probabilities") or []
+        if comp_probs and isinstance(comp_probs, list):
+            first = comp_probs[0] or {}
+            # llama-server returns either `probs` (older) or `top_logprobs` (newer)
+            entries = first.get("top_logprobs") or first.get("probs") or []
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                tok = str(entry.get("token", entry.get("tok_str", ""))).strip()
+                if tok in options:
+                    val = entry.get("logprob")
+                    if val is None and isinstance(entry.get("prob"), (int, float)):
+                        import math
+                        val = math.log(max(float(entry["prob"]), 1e-12))
+                    if isinstance(val, (int, float)):
+                        if tok not in scores or float(val) > scores[tok]:
+                            scores[tok] = float(val)
+        # Ensure greedy chosen token always has an entry if the server omitted logprobs
+        chosen = str(data.get("content", "")).strip()
+        if chosen in options and chosen not in scores:
+            scores[chosen] = 0.0
+        return scores
 
     def close(self) -> None:
         proc = getattr(self, "_proc", None)

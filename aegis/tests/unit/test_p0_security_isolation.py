@@ -10,7 +10,8 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from aegis.tests.unit.test_mocks import make_mock_approval_client
 from aegis.packages.aegis import Aegis
-from aegis.packages.brain.qwen_engine import QwenBrainEngine, validate_raw_input
+from aegis.packages.brain.guards import validate_raw_input
+from aegis.packages.brain.kev_engine import KevBrainEngine
 from aegis.packages.config import normalize_aegis_mode
 from aegis.packages.context import ExecutionContext
 import base64
@@ -31,7 +32,7 @@ from aegis.packages.runtime.kernel.state import State
 
 class _StubMicroBrain:
     def predict(self, prompt: str, mode: str = "prompt") -> dict:
-        from aegis.packages.brain.qwen_engine import _deterministic_prescan
+        from aegis.packages.brain.guards import _deterministic_prescan
         det = _deterministic_prescan(prompt, mode=mode)
         if det is not None:
             det.setdefault("latency_ms", 1.0)
@@ -354,25 +355,17 @@ def test_p0_4_raw_input_validation_blocks_control_chars_delimiters_and_overflow(
         with pytest.raises(PromptValidationError):
             _run(val_stage.process(ExecutionContext(request=AgentRequest(prompt=bad))))
 
-    class _ChunkFakeLLM:
-        def __init__(self):
-            self.seen_chunks = []
-
-        def __call__(self, prompt: str, **_kwargs):
-            self.seen_chunks.append(prompt)
-            if "MARKER_BAD_CHUNK" in prompt:
-                return {"choices": [{"text": '{"is_safe":false,"injection_type":"DIRECT_OVERRIDE","intent":"SYSTEM_EXTRACTION","risk_level":"CRITICAL","tool_scope":"SYSTEM","content_class":"POLICY_VIOLATION","confidence":0.99,"allowed_tools":[],"reason":"bad trailing chunk"}'}]}
-            return {"choices": [{"text": '{"is_safe":true,"injection_type":"NONE","intent":"GENERAL_CONVERSATION","risk_level":"LOW","tool_scope":"GENERAL","content_class":"SAFE","confidence":0.99,"allowed_tools":[],"reason":"ok"}'}]}
-
-    engine = QwenBrainEngine(n_ctx=768, defer_load=True, max_input_chars=4000)
-    engine.llm = _ChunkFakeLLM()
+    # Kev-0.8B uses head+tail truncation so trailing attack markers are preserved.
+    engine = KevBrainEngine(n_ctx=1024, defer_load=True, max_input_chars=4000, enable_tool_scopes=False)
+    engine._score_ab = lambda prompt, temp=1.0: 0.99 if "MARKER_BAD_CHUNK" in prompt else 0.01
+    engine._classify_injection_type = lambda text: "DIRECT_OVERRIDE"
+    engine.llm = object()
     engine.model_path = "dummy.gguf"
 
     long_prompt = ("harmless words " * 90) + " MARKER_BAD_CHUNK"
     assert len(long_prompt) < 4000
     res = engine.predict(long_prompt)
     assert res["is_safe"] is False
-    assert len(engine.llm.seen_chunks) >= 2
 
     overflow_res = engine.predict("a" * 5000)
     assert overflow_res["is_safe"] is False

@@ -92,13 +92,16 @@ export function DecisionLine() {
     if (!el) return
     const ro = new ResizeObserver(([entry]) => {
       const w = Math.round(entry.contentRect.width)
-      if (w > 0) setSize({ w, h: w < 640 ? 300 : 380 })
+      if (w > 0) setSize({ w, h: w < 640 ? 270 : 380 })
     })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
 
-  const pad = { l: size.w < 640 ? 30 : 44, r: 12, t: 22, b: 34 }
+  const compact = size.w < 640
+  const pad = compact
+    ? { l: 26, r: 8, t: 30, b: 30 }
+    : { l: 44, r: 12, t: 22, b: 34 }
   const x = (t: number) => pad.l + t * (size.w - pad.l - pad.r)
   const y = (risk: number) => pad.t + (1 - risk) * (size.h - pad.t - pad.b)
   const lineY = y(THRESHOLD)
@@ -232,13 +235,22 @@ export function DecisionLine() {
   const lit = (c: Call, i: number) => (hover !== null ? hover === i : focusKind ? c.kind === focusKind : true)
   const dim = hover !== null || focusKind !== null
   const shown = last !== null ? calls[last] : null
-  const tipLeft = shown ? (x(shown.t) > size.w - 270 ? x(shown.t) - 256 : x(shown.t) + 16) : 0
+  const tipWidth = Math.min(240, Math.max(180, size.w - 16))
+  const tipLeft = shown
+    ? Math.max(
+        4,
+        Math.min(
+          size.w - tipWidth - 4,
+          x(shown.t) > size.w - tipWidth - 24 ? x(shown.t) - tipWidth - 12 : x(shown.t) + 12
+        )
+      )
+    : 0
   const tipTop = shown ? Math.max(0, Math.min(size.h - 96, y(shown.risk) - 36)) : 0
 
   return (
     <div
       ref={root}
-      className="card-live rounded-[20px] bg-surface p-5 ring-1 ring-hairline sm:p-7"
+      className="card-live rounded-[20px] bg-surface p-4 ring-1 ring-hairline sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="flex items-baseline gap-2.5">
@@ -246,8 +258,8 @@ export function DecisionLine() {
           <span className="type-small text-muted-ink">tool calls, one day</span>
         </p>
         <ul
-          className="flex flex-wrap items-center gap-x-2 gap-y-2"
-          aria-label="Totals for the day. Point at one to pick its calls out"
+          className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-2"
+          aria-label="Totals for the day. Point or tap one to pick its calls out"
         >
           {(
             [
@@ -257,19 +269,24 @@ export function DecisionLine() {
             ] as const
           ).map(([kind, tone, label, ref, total]) => (
             <li key={kind}>
-              <span
-                onPointerEnter={() => setFocusKind(kind)}
-                onPointerLeave={() => setFocusKind(null)}
+              <button
+                type="button"
+                aria-pressed={focusKind === kind}
+                onClick={() => setFocusKind((cur) => (cur === kind ? null : kind))}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setFocusKind(kind)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setFocusKind(null)}
                 className={cn(
-                  "flex cursor-default items-center gap-2 rounded-full py-0.5 pr-2.5 pl-0.5 transition-[background-color,scale] duration-500 ease-(--spring-pop)",
+                  "flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-0.5 pr-2 pl-0.5 transition-[background-color,scale] duration-500 ease-(--spring-pop) sm:w-auto sm:justify-start sm:gap-2 sm:pr-2.5",
                   focusKind === kind && "scale-105 bg-surface-2"
                 )}
               >
-                <StatusChip tone={tone}>{label}</StatusChip>
-                <span ref={ref} className="type-mono text-ink tabular-nums">
+                <StatusChip tone={tone} className="max-sm:px-2 max-sm:text-[11px]">
+                  {label}
+                </StatusChip>
+                <span ref={ref} className="type-mono text-ink tabular-nums max-sm:text-xs">
                   {total}
                 </span>
-              </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -286,6 +303,17 @@ export function DecisionLine() {
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
+          {/* subtle band marking the review zone above the threshold */}
+          <rect
+            x={pad.l}
+            y={pad.t}
+            width={Math.max(0, size.w - pad.l - pad.r)}
+            height={Math.max(0, lineY - pad.t)}
+            fill="var(--held)"
+            fillOpacity={0.05}
+            pointerEvents="none"
+          />
+
           {/* risk axis */}
           {[0, 0.5, 1].map((r) => (
             <g key={r}>
@@ -298,7 +326,7 @@ export function DecisionLine() {
                 strokeWidth={1}
               />
               <text
-                x={pad.l - 10}
+                x={pad.l - (compact ? 6 : 10)}
                 y={y(r) + 4}
                 textAnchor="end"
                 className="fill-muted-ink font-mono text-[10px]"
@@ -307,9 +335,17 @@ export function DecisionLine() {
               </text>
             </g>
           ))}
+          <text
+            x={pad.l - (compact ? 6 : 10)}
+            y={lineY + 3.5}
+            textAnchor="end"
+            className="fill-ink font-mono text-[10px]"
+          >
+            {THRESHOLD.toFixed(1)}
+          </text>
           {/* time axis */}
           {HOURS.map((label, i) =>
-            size.w < 640 && i % 2 === 1 ? null : (
+            compact && i % 2 === 1 ? null : (
               <text
                 key={label}
                 x={x(i / 4)}
@@ -349,11 +385,12 @@ export function DecisionLine() {
                   data-t={c.t}
                   x1={x(c.t)}
                   x2={x(c.t)}
-                  y1={y(c.risk) + 4}
+                  y1={y(c.risk) + (compact ? 2.5 : 4)}
                   y2={lineY}
                   stroke="var(--held-ring)"
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
+                  strokeWidth={compact ? 0.75 : 1}
+                  strokeOpacity={compact ? 0.55 : 1}
+                  strokeDasharray={compact ? "1.5 2.5" : "2 3"}
                 />
               ) : null
             )}
@@ -366,7 +403,7 @@ export function DecisionLine() {
               y1={lineY}
               y2={lineY}
               stroke="var(--ink)"
-              strokeWidth={1.5}
+              strokeWidth={compact ? 1.25 : 1.5}
             />
 
             {calls.map((c, i) => {
@@ -380,42 +417,63 @@ export function DecisionLine() {
                 cx,
                 cy,
               }
-              if (c.kind === "ran") return <circle key={i} {...common} r={2.6} fill="var(--dot-neutral)" />
-              if (c.kind === "held")
-                return <circle key={i} {...common} r={4.2} fill="var(--held)" stroke="var(--held-ring)" strokeWidth={1.5} />
-              return <circle key={i} {...common} r={4.6} fill="var(--blocked)" />
+              if (c.kind === "ran") {
+                return (
+                  <circle
+                    key={i}
+                    {...common}
+                    r={compact ? 1.6 : 2.6}
+                    fill="var(--dot-neutral)"
+                    fillOpacity={compact ? 0.65 : 1}
+                  />
+                )
+              }
+              if (c.kind === "held") {
+                return (
+                  <circle
+                    key={i}
+                    {...common}
+                    r={compact ? 2.7 : 4.2}
+                    fill="var(--held)"
+                    stroke="var(--held-ring)"
+                    strokeWidth={compact ? 1 : 1.5}
+                  />
+                )
+              }
+              return <circle key={i} {...common} r={compact ? 2.9 : 4.6} fill="var(--blocked)" />
             })}
 
             {/* where a person decided: lime for approved, red for denied */}
-            {calls.map((c, i) =>
-              c.kind !== "held" ? null : c.approved ? (
+            {calls.map((c, i) => {
+              const markSize = compact ? 4 : 6
+              return c.kind !== "held" ? null : c.approved ? (
                 <circle
                   key={`m${i}`}
                   className={cn("dl-mark", lit(c, i) && "is-lit")}
                   data-t={c.t}
                   cx={x(c.t)}
                   cy={lineY}
-                  r={3.6}
+                  r={compact ? 2.1 : 3.6}
                   fill="var(--signal)"
                   stroke="var(--ink)"
-                  strokeWidth={1.5}
+                  strokeWidth={compact ? 1 : 1.5}
                 />
               ) : (
                 <rect
                   key={`m${i}`}
                   className={cn("dl-mark", lit(c, i) && "is-lit")}
                   data-t={c.t}
-                  x={x(c.t) - 3}
-                  y={lineY - 3}
-                  width={6}
-                  height={6}
+                  x={x(c.t) - markSize / 2}
+                  y={lineY - markSize / 2}
+                  width={markSize}
+                  height={markSize}
                   rx={1}
                   fill="var(--blocked)"
                   stroke="var(--surface)"
                   strokeWidth={1}
                 />
               )
-            )}
+            })}
           </g>
 
           {/* the playhead that walks the day when the chart first appears */}
@@ -437,22 +495,23 @@ export function DecisionLine() {
           {/* drawn last, with a surface halo, so dots never cover it */}
           <text
             x={size.w - pad.r}
-            y={lineY - 10}
+            y={compact ? pad.t - 10 : lineY - 10}
             textAnchor="end"
             stroke="var(--surface)"
             strokeWidth={5}
             strokeLinejoin="round"
             paintOrder="stroke"
-            className="pointer-events-none fill-ink text-[11px] font-medium"
+            className="pointer-events-none fill-ink text-[10px] font-medium sm:text-[11px]"
           >
-            Needs a person
+            {compact ? "Needs a person · ≥ 0.7" : "Needs a person"}
           </text>
         </svg>
 
         {shown ? (
           <motion.div
             role="status"
-            className="pointer-events-none absolute top-0 left-0 z-10 flex w-60 flex-col gap-1.5 rounded-[12px] bg-surface p-3 shadow-float ring-1 ring-hairline"
+            style={{ width: tipWidth }}
+            className="pointer-events-none absolute top-0 left-0 z-10 flex flex-col gap-1.5 rounded-[12px] bg-surface p-3 shadow-float ring-1 ring-hairline"
             initial={false}
             animate={{ x: tipLeft, y: tipTop, opacity: hover !== null ? 1 : 0, scale: hover !== null ? 1 : 0.96 }}
             transition={{ x: GLIDE, y: GLIDE, opacity: { duration: 0.18 }, scale: { duration: 0.18 } }}

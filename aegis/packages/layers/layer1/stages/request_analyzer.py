@@ -11,7 +11,7 @@ from ..base import Layer1Stage
 from ..exceptions import Layer1ProcessingError, PromptValidationError
 from ....brain.engine import MicroBrainEngine
 from ....brain.errors import BrainError
-from ....brain.qwen_engine import DEFAULT_MAX_RAW_CHARS, validate_raw_input
+from ....brain.guards import DEFAULT_MAX_RAW_CHARS, validate_raw_input
 from ....brain.capability_matcher import CapabilityMatcher
 from ....governance.ifc import TaintLevel
 

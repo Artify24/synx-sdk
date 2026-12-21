@@ -6,16 +6,25 @@ import { usePathname } from "next/navigation"
 import { scrollToY } from "@/lib/lenis-store"
 import { cn } from "@/lib/utils"
 
-/** The mark: one call (the dot) held on the decision line. `onRail` inverts it for the icon rail. */
+/** The Syrx hexagonal lime-X symbol mark. */
 export function AegisMark({ className, onRail = false }: { className?: string; onRail?: boolean }) {
-  const tile = onRail ? "var(--rail-mark)" : "var(--ink)"
-  const line = onRail ? "var(--rail-mark-line)" : "var(--canvas)"
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn("size-6", className)}>
-      <rect width="24" height="24" rx="7" fill={tile} />
-      <path d="M4.5 13.5h15" stroke={line} strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="12" cy="13.5" r="3.4" fill="var(--signal)" stroke={tile} strokeWidth="1.5" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-[#070907] p-[2px]",
+        onRail ? "ring-1 ring-white/15" : "ring-1 ring-black/10 dark:ring-white/15",
+        className
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/syrx-symbol.png"
+        alt=""
+        className="size-full object-contain"
+        draggable={false}
+      />
+    </span>
   )
 }
 
@@ -28,6 +37,7 @@ export function Wordmark({
   href = "/",
   onClick,
   scrollDelay = 0,
+  fullLogo = false,
 }: {
   className?: string
   href?: string
@@ -35,6 +45,8 @@ export function Wordmark({
   onClick?: () => void
   /** Wait this long before scrolling, e.g. while a sheet releases its scroll lock. */
   scrollDelay?: number
+  /** Show the full horizontal SYRX lockup image (symbol + wordmark). */
+  fullLogo?: boolean
 }) {
   const pathname = usePathname()
   return (
@@ -51,12 +63,26 @@ export function Wordmark({
         else scrollToY(0)
       }}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full font-display text-[1.0625rem] font-semibold tracking-[-0.03em] text-ink",
+        "inline-flex items-center gap-2 rounded-lg font-display text-[1.0625rem] font-semibold tracking-[-0.03em] text-ink",
+        fullLogo &&
+          "bg-[#070907] px-2.5 py-1.5 ring-1 ring-black/10 dark:bg-transparent dark:p-0 dark:ring-0",
         className
       )}
     >
-      <AegisMark />
-      Syrx
+      {fullLogo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/syrx-logo-transparent.png"
+          alt="SYRX"
+          className="h-7 w-auto object-contain sm:h-8"
+          draggable={false}
+        />
+      ) : (
+        <>
+          <AegisMark />
+          Syrx
+        </>
+      )}
     </Link>
   )
 }

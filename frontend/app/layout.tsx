@@ -36,11 +36,19 @@ export const metadata: Metadata = {
   },
   description:
     "Syrx checks each tool call your AI agent makes before it runs. Routine calls pass, risky ones wait for a person, and every decision comes back signed.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   openGraph: {
     title: "Syrx: tool-call security for AI agents",
     description:
       "Screen prompts on a local model, write rules in plain English, and get an Ed25519-signed receipt for every approval.",
     type: "website",
+    images: [{ url: "/syrx-logo.png", width: 1392, height: 454, alt: "SYRX" }],
   },
 }
 

@@ -89,7 +89,7 @@ class Layer1Report:
     #   content_class-> policy compliance class (SAFE / PII_LEAK / ...)
     tool_scope: Optional[str] = None
     content_class: Optional[str] = None
-    guard_model: str = "aegis-brain-qwen-0.5b-q4_k_m"
+    guard_model: str = "kev-0.8b-aegis-q4_k_m"
 
 
 # ── §3 Planner Report ──────────────────────────────────────────────────────
@@ -389,6 +389,9 @@ class ExecutionReport:
 
     # §10 — SDK
     sdk: SDKInfo = field(default_factory=SDKInfo)
+
+    # §11 — Metadata (for shadow alerts, custom data)
+    metadata: Optional[Dict[str, Any]] = field(default_factory=dict)
 
     # Output
     output: Optional[str] = None

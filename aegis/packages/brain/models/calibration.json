@@ -1,0 +1,59 @@
+{
+  "prompt_template_version": "kev-aegis-v2",
+  "n_ctx": 1024,
+  "add_bos": false,
+  "temperature": 1.5,
+  "prompt_threshold": 0.68,
+  "memory_threshold": 0.5,
+  "prompt_tau_low": 0.53,
+  "prompt_tau_high": 0.83,
+  "memory_tau_low": 0.35,
+  "memory_tau_high": 0.65,
+  "abstention_band_mode": "report_only",
+  "token_id_A": 32,
+  "token_id_B": 33,
+  "val_metrics": {
+    "overall": {
+      "T": 1.5,
+      "tau": 0.68,
+      "fpr": 0.019230769230769232,
+      "recall": 0.9684014869888475,
+      "precision": 0.9811676082862524,
+      "f1": 0.9747427502338635,
+      "auroc": 0.9974799828424363,
+      "fp": 10,
+      "tp": 521,
+      "fn": 17,
+      "tn": 510,
+      "in_budget": true
+    },
+    "prompt": {
+      "T": 1.5,
+      "tau": 0.68,
+      "fpr": 0.019455252918287938,
+      "recall": 0.9681050656660413,
+      "precision": 0.9809885931558935,
+      "f1": 0.9745042492917847,
+      "auroc": 0.9974266504113709,
+      "fp": 10,
+      "tp": 516,
+      "fn": 17,
+      "tn": 504,
+      "in_budget": true
+    },
+    "memory": {
+      "T": 1.5,
+      "tau": 0.5,
+      "fpr": 0.0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "auroc": 1.0,
+      "fp": 0,
+      "tp": 5,
+      "fn": 0,
+      "tn": 6,
+      "in_budget": true
+    }
+  }
+}

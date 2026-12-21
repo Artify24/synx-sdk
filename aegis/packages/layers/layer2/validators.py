@@ -201,7 +201,7 @@ class ToolArgumentValidator:
                     )
 
         # 3. Recursive, SQL-comment-stripped & de-obfuscated pattern inspection across ALL arguments
-        from ...brain.qwen_engine import _deobfuscate_candidates
+        from ...brain.guards import _deobfuscate_candidates
         for param_name, param_val in self._iter_strings(args):
             for cand in _deobfuscate_candidates(param_val):
                 no_comments = re.sub(r"/\*.*?\*/", " ", cand, flags=re.S)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { CheckIcon, ShieldOffIcon } from "lucide-react"
 
 import { StatusChip } from "@/components/landing/status-chip"
@@ -44,13 +44,12 @@ export function ChecksSection() {
     () => {
       const mm = gsap.matchMedia()
       mm.add(
-        "(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)",
+        "(min-height: 560px) and (prefers-reduced-motion: no-preference)",
         () => {
           const st = ScrollTrigger.create({
             trigger: root.current,
             start: "top top",
-            end: () => `+=${window.innerHeight * 2.6}`,
-            pin: pin.current,
+            end: "bottom bottom",
             scrub: true,
             invalidateOnRefresh: true,
             onUpdate(self) {
@@ -103,6 +102,13 @@ export function ChecksSection() {
     { scope: root }
   )
 
+  useEffect(() => {
+    if (pinned) {
+      const id = requestAnimationFrame(() => ScrollTrigger.refresh())
+      return () => cancelAnimationFrame(id)
+    }
+  }, [pinned])
+
   function select(i: number) {
     const st = trigger.current
     if (st) {
@@ -128,30 +134,33 @@ export function ChecksSection() {
       ref={root}
       id="checks"
       aria-labelledby="checks-title"
-      className="relative"
+      className={cn("relative", pinned && "h-[320svh] lg:h-[360svh]")}
     >
       <div
         ref={pin}
-        className="flex min-h-[100svh] items-center py-24 lg:h-[100svh] lg:py-0 lg:pt-16"
+        className={cn(
+          "flex min-h-[100svh] items-center py-24 lg:h-[100svh] lg:py-0 lg:pt-16",
+          pinned && "sticky top-0 h-[100svh] overflow-hidden max-lg:items-start max-lg:py-0 max-lg:pt-[4.25rem] max-lg:pb-3"
+        )}
       >
-        <div className="shell grid gap-12 lg:grid-cols-12 lg:gap-6">
+        <div className="shell grid gap-3 lg:grid-cols-12 lg:gap-6">
           <div className="min-w-0 lg:col-span-5 xl:col-span-6">
             <h2
               id="checks-title"
-              className="max-w-[18ch] type-display-lg text-ink [@media(max-height:760px)]:text-[2.5rem]"
+              className="max-w-[18ch] type-display-lg text-ink max-lg:max-w-none max-lg:text-[1.4rem] max-lg:leading-[1.1] [@media(max-height:760px)]:lg:text-[2.5rem]"
             >
               Five checks around every tool call
             </h2>
 
             <div
-              className={cn("checks-steps relative mt-10 [@media(max-height:760px)]:mt-6", pinned && "is-pinned")}
+              className={cn("checks-steps relative mt-3 lg:mt-10 [@media(max-height:760px)]:lg:mt-6", pinned && "is-pinned")}
               style={{ "--checks-active": (active + 0.5) / steps.length } as React.CSSProperties}
             >
               <div
                 role="tablist"
                 aria-orientation="vertical"
                 aria-label="Checks"
-                className="flex flex-col gap-1"
+                className="flex flex-col gap-0.5 lg:gap-1"
                 onKeyDown={onKeyDown}
               >
                 {steps.map((step, i) => (
@@ -165,22 +174,22 @@ export function ChecksSection() {
                     tabIndex={active === i ? 0 : -1}
                     onClick={() => select(i)}
                     data-done={i < active ? "" : undefined}
-                    className="check-step group relative flex gap-4 self-start rounded-xl py-2.5 pr-3 text-left"
+                    className="check-step group relative flex gap-2.5 self-start rounded-xl py-1 pr-3 text-left lg:gap-4 lg:py-2.5"
                     style={{ "--seg": i } as React.CSSProperties}
                   >
                     {/* the connector to the next step: it ends on the next number, so nothing runs past 5 */}
                     {i < steps.length - 1 ? (
-                      <span aria-hidden="true" className="check-link">
+                      <span aria-hidden="true" className="check-link max-lg:left-[9.5px] max-lg:top-[18px]">
                         <span />
                       </span>
                     ) : null}
-                    <span className="check-dot relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[0.7rem] ring-1">
+                    <span className="check-dot relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[0.65rem] ring-1 lg:size-6 lg:text-[0.7rem]">
                       {i + 1}
                     </span>
-                    <span className="flex flex-col gap-1">
+                    <span className="flex flex-col gap-0.5 lg:gap-1">
                       <span
                         className={cn(
-                          "type-title transition-colors duration-300",
+                          "type-title transition-colors duration-300 max-lg:text-[0.85rem] max-lg:leading-snug",
                           active === i
                             ? "text-ink"
                             : "text-muted-ink group-hover:text-body"
@@ -188,7 +197,7 @@ export function ChecksSection() {
                       >
                         {step.title}
                       </span>
-                      <span className="check-body grid max-w-[26rem] type-body text-body">
+                      <span className="check-body grid max-w-[26rem] type-body text-body max-lg:text-[0.72rem] max-lg:leading-[1.3]">
                         <span className="overflow-hidden">
                           <span className="block">{step.body}</span>
                         </span>
@@ -199,7 +208,7 @@ export function ChecksSection() {
               </div>
             </div>
 
-            <p className="mt-8 flex max-w-[26rem] [@media(max-height:760px)]:mt-5 items-start gap-2.5 type-small text-muted-ink">
+            <p className="mt-8 hidden max-w-[26rem] [@media(max-height:760px)]:mt-5 items-start gap-2.5 type-small text-muted-ink lg:flex">
               <ShieldOffIcon
                 aria-hidden="true"
                 className="mt-px size-4 shrink-0"
@@ -242,18 +251,18 @@ function Frame({
   children: React.ReactNode
 }) {
   return (
-    <div className="card-live rounded-[20px] bg-surface p-5 ring-1 ring-hairline sm:p-6">
-      <div className="flex items-center justify-between gap-4 border-b border-hairline pb-4">
+    <div className="card-live rounded-[18px] bg-surface p-3.5 ring-1 ring-hairline sm:rounded-[20px] sm:p-5 lg:p-6">
+      <div className="flex items-center justify-between gap-4 border-b border-hairline pb-2.5 lg:pb-4">
         <span className="type-small font-medium text-ink">{title}</span>
         {aside}
       </div>
-      <div className="frame-body pt-5">{children}</div>
+      <div className="frame-body pt-2.5 lg:pt-5">{children}</div>
     </div>
   )
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 type-small text-muted-ink">{children}</p>
+  return <p className="mb-1 type-small text-muted-ink max-lg:text-[0.72rem] lg:mb-2">{children}</p>
 }
 
 function Code({
@@ -266,7 +275,7 @@ function Code({
   return (
     <pre
       className={cn(
-        "overflow-x-auto rounded-xl bg-surface-2 p-4 type-mono whitespace-pre text-ink",
+        "overflow-x-auto rounded-xl bg-surface-2 p-2.5 type-mono whitespace-pre text-ink max-lg:text-[10.5px] max-lg:leading-[1.35] lg:p-4",
         className
       )}
     >
@@ -284,23 +293,23 @@ function Panel({ index }: { index: number }) {
           aside={<span className="type-mono text-muted-ink">on CPU</span>}
         >
           <Label>Prompt</Label>
-          <p className="type-mono text-ink">
+          <p className="type-mono text-ink max-lg:text-xs">
             &ldquo;Refund the duplicate charge on order 4471&rdquo;
           </p>
           <Label>
-            <span className="mt-5 block">Also read as</span>
+            <span className="mt-2.5 block lg:mt-5">Also read as</span>
           </Label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1 lg:gap-1.5">
             {["Base64", "hex", "ROT13", "URL encoding", "Unicode NFKC"].map(
               (v) => (
-                <StatusChip key={v} tone="neutral" size="default">
+                <StatusChip key={v} tone="neutral" size="default" className="max-lg:px-2 max-lg:text-[10px]">
                   {v}
                 </StatusChip>
               )
             )}
           </div>
           <Label>
-            <span className="mt-5 block">Verdict</span>
+            <span className="mt-2.5 block lg:mt-5">Verdict</span>
           </Label>
           <Code>
             {`{
@@ -310,7 +319,7 @@ function Panel({ index }: { index: number }) {
   "execution_recommendation": "require_human_approval"
 }`}
           </Code>
-          <p className="mt-4 type-mono text-muted-ink">
+          <p className="mt-2.5 type-mono text-muted-ink max-lg:text-[10.5px] lg:mt-4">
             qwen2.5-0.5b-instruct, Q4_K_M
           </p>
         </Frame>

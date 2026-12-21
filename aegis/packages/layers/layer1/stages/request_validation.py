@@ -8,7 +8,7 @@ from ....context import ExecutionContext
 from ..base import Layer1Stage
 from ..exceptions import PromptValidationError
 from ....brain.engine import MicroBrainEngine
-from ....brain.qwen_engine import DEFAULT_MAX_RAW_CHARS, validate_raw_input
+from ....brain.guards import DEFAULT_MAX_RAW_CHARS, validate_raw_input
 
 logger = logging.getLogger(__name__)
 

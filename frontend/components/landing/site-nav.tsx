@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { MenuIcon } from "lucide-react"
+import { MenuIcon, XIcon } from "lucide-react"
 
 import { GitHubIcon, REPO_URL, Wordmark } from "@/components/brand"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -65,7 +66,7 @@ export function SiteNav() {
       )}
     >
       <nav aria-label="Main" className="shell flex h-16 items-center gap-6">
-        <Wordmark />
+        <Wordmark fullLogo />
 
         <ul className="ml-6 hidden items-center gap-1 lg:flex">
           {links.map((link) => (
@@ -97,7 +98,7 @@ export function SiteNav() {
           >
             <GitHubIcon />
           </Button>
-          <ThemeToggle />
+          <ThemeToggle className="hidden sm:inline-flex" />
           <Button
             variant="ghost"
             className="hidden sm:inline-flex"
@@ -111,7 +112,7 @@ export function SiteNav() {
             size="default"
             nativeButton={false}
             render={<Link href="/register" />}
-            className="ml-1 max-sm:h-9 max-sm:px-3.5"
+            className="ml-1 hidden sm:inline-flex"
           >
             Get started
           </Button>
@@ -129,10 +130,25 @@ export function SiteNav() {
             >
               <MenuIcon />
             </SheetTrigger>
-            <SheetContent side="right" className="bg-canvas">
-              <SheetHeader>
+            <SheetContent side="right" showCloseButton={false} className="bg-canvas">
+              <SheetHeader className="flex-row items-center justify-between gap-2">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <Wordmark onClick={() => setMenuOpen(false)} scrollDelay={280} />
+                <div className="flex items-center gap-1.5">
+                  <ThemeToggle className="size-8 max-sm:size-8 sm:hidden" />
+                  <SheetClose
+                    render={
+                      <Button
+                        variant="ghost"
+                        className="bg-secondary"
+                        size="icon-sm"
+                      />
+                    }
+                  >
+                    <XIcon />
+                    <span className="sr-only">Close</span>
+                  </SheetClose>
+                </div>
               </SheetHeader>
               <ul className="flex flex-col gap-1 px-4">
                 {links.map((link) => (

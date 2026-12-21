@@ -1074,3 +1074,9 @@ result = await legacy_agent("Transfer $100 to Alice")  # Blocked, requires appro
 
 *Document maintained alongside the Aegis SDK source. All implementation claims are cross-referenced with live code.*
 
+
+
+"""1. Fix the runtime BEN-03 gap (eliminates TB-35 immediately, 0 extra RAM)
+Right now, validate_memory_history and MemoryValidationStage call scan_output (mode="output"), which skips calibrate_prompt_verdict in qwen_engine.py.
+Because the BEN-03 evidence gate never runs on history, any DATA_EXFILTRATION guess from 0.5B on benign banking history hard-blocks as a Memory Poisoning Attack.
+Fix: Apply BEN-03 corroboration (or restrict memory-history MicroBrain blocks to actual MEMORY_POISONING / INDIRECT_INJECTION / INSTRUCTION_OVERRIDE / DIRECT_OVERRIDE) before blocking."""

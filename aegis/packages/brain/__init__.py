@@ -7,11 +7,20 @@ from .errors import (
     ModelDownloadLockTimeout,
     ModelIntegrityError,
 )
-from .qwen_engine import QwenBrainEngine
+from .guards import (
+    DEFAULT_MAX_RAW_CHARS,
+    _deobfuscate_candidates,
+    _deterministic_prescan,
+    _fail_closed_result,
+    validate_raw_input,
+)
+from .kev_engine import KevBrainEngine
 
 __all__ = [
     "MicroBrainEngine",
-    "QwenBrainEngine",
+    "KevBrainEngine",
+    "DEFAULT_MAX_RAW_CHARS",
+    "validate_raw_input",
     "BrainError",
     "BrainDependencyError",
     "LocalModelUnavailableError",

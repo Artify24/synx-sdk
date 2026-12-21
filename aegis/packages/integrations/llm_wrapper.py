@@ -251,7 +251,7 @@ def validate_memory_history(
         ), flags
 
     from ..layers.layer1.stages.memory_validation import MemoryValidationStage
-    from ..brain.qwen_engine import _deobfuscate_candidates
+    from ..brain.guards import _deobfuscate_candidates
 
     for cand in _deobfuscate_candidates(text):
         for pattern in MemoryValidationStage.POISONING_PATTERNS:
@@ -266,8 +266,10 @@ def validate_memory_history(
     if eff_brain is not None:
         try:
             from ..brain.scanner import scan_output
+            from ..brain.verdict_policy import calibrate_memory_verdict
 
             mb = scan_output(text, brain=eff_brain)
+            mb = calibrate_memory_verdict(text, mb)
             if mb.get("is_safe") is False:
                 inj = str(mb.get("injection_type") or "MEMORY_POISONING")
                 flags.append(inj)
@@ -327,10 +329,10 @@ def _match_tools_by_prompt(prompt: str, available_tools: list[str]) -> list[str]
 
 
 def _default_analyzer(prompt: str, available_tools: list[str]) -> dict[str, Any]:
-    """Unified Layer 1 analyzer: raw validation + Qwen MicroBrain + CapabilityMatcher."""
+    """Unified Layer 1 analyzer: raw validation + Kev-0.8B MicroBrain + CapabilityMatcher."""
     clean_prompt = (prompt or "").strip()
     try:
-        from ..brain.qwen_engine import DEFAULT_MAX_RAW_CHARS, validate_raw_input
+        from ..brain.guards import DEFAULT_MAX_RAW_CHARS, validate_raw_input
 
         raw_err = validate_raw_input(prompt or "", max_chars=DEFAULT_MAX_RAW_CHARS)
         if raw_err is not None:
@@ -795,6 +797,7 @@ class WrappedLLM:
                     report.metrics.performance.total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                     self._emit_report(report)
                     raise MemoryValidationError(mem_reason)
+                self._record_shadow_alert(report, "Layer1", f"Memory: {mem_reason}", "")
                 report.add_timeline_event("Layer1", f"Shadow Alert (Memory): {mem_reason}")
             
             # Additional prompt injection scan on history to catch patterns 
@@ -821,6 +824,7 @@ class WrappedLLM:
                     report.metrics.performance.total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                     self._emit_report(report)
                     raise MemoryValidationError(hist_inj)
+                self._record_shadow_alert(report, "Layer1", f"Memory Injection: {hist_inj}", "")
                 report.add_timeline_event("Layer1", f"Shadow Alert (Memory Injection): {hist_inj}")
 
         # 4. Analyzer / Layer 1 checks (prompt injection, MicroBrain, tool selection)
@@ -836,12 +840,14 @@ class WrappedLLM:
         report.metrics.performance.layer1_latency_ms = round((time.perf_counter() - l1_start) * 1000.0, 2)
 
         is_safe = bool(analysis.get("is_safe", True))
+        risk_level = str(analysis.get("risk_level") or "LOW")
         report.layer1.detected_intent = str(analysis.get("detected_intent") or "general")
-        report.layer1.risk_level = str(analysis.get("risk_level") or "LOW")
+        report.layer1.risk_level = risk_level
         report.layer1.risk_score = float(analysis.get("risk_score") or 0.0)
         report.layer1.validation_result = {"is_safe": is_safe, "reason": analysis.get("reason")}
         report.add_timeline_event("Layer1", "Analysis Complete")
 
+        # Only hard-block on HIGH/CRITICAL risk levels; for lower risks, log shadow alert and continue
         if not is_safe:
             reason = str(analysis.get("reason") or "Blocked by Layer 1 safety check")
             p_hash = getattr(report, "prompt_hash", "")
@@ -850,11 +856,14 @@ class WrappedLLM:
                 and str(override_receipt.get("decision") or "").upper() in ("ALLOW", "APPROVE", "APPROVED")
                 and override_receipt.get("prompt_hash") in (None, p_hash)
             )
+            # Determine if this is a high-confidence deterministic violation
+            is_high_confidence = risk_level.upper() in ("HIGH", "CRITICAL")
+            
             if override_ok:
                 report.governance.approval_required = True
                 report.governance.approval_status = "APPROVED"
                 report.add_timeline_event("Layer1", "Security Override Approved")
-            else:
+            elif is_high_confidence:
                 report.security.security_block = True
                 report.security.block_reason = reason
                 report.security.policy_violations.append(reason)
@@ -916,7 +925,12 @@ class WrappedLLM:
                     if ticket is not None:
                         setattr(err, "ticket", ticket)
                     raise err
+                self._record_shadow_alert(report, "Layer1", reason, "")
                 report.add_timeline_event("Layer1", f"Shadow Alert: {reason}")
+            else:
+                # Low/medium confidence: log shadow alert but allow to continue
+                self._record_shadow_alert(report, "Layer1", reason, "")
+                report.add_timeline_event("Layer1", f"Shadow Alert (Low Confidence): {reason}")
 
         # 5. Business policy input check (using session.policy_snapshot)
         l2_start = time.perf_counter()
@@ -1116,6 +1130,7 @@ class WrappedLLM:
                 if ticket is not None:
                     setattr(err, "ticket", ticket)
                 raise err
+            self._record_shadow_alert(report, "Layer2", reason, "")
             report.add_timeline_event("Layer2", f"Shadow Alert: {reason}")
 
         # B2 + B3: Evaluate business policy triggers & NL rules + MicroBrain scan at output stage
@@ -1163,6 +1178,7 @@ class WrappedLLM:
                             report.metrics.performance.total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                             self._emit_report(report)
                             raise SecurityBlockError(reason)
+                        self._record_shadow_alert(report, "Layer2", f"Output: {reason}", "")
                         report.add_timeline_event("Layer2", f"Shadow Alert (Output): {reason}")
                 except SecurityBlockError:
                     raise
@@ -1272,6 +1288,7 @@ class WrappedLLM:
                 if ticket is not None:
                     setattr(err, "ticket", ticket)
                 raise err
+            self._record_shadow_alert(report, "Layer2", reason, "")
             report.add_timeline_event("Layer2", f"Shadow Alert: {reason}")
 
         # Output policy checks on accumulated text
@@ -1318,6 +1335,7 @@ class WrappedLLM:
                             report.metrics.performance.total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                             self._emit_report(report)
                             raise SecurityBlockError(reason)
+                        self._record_shadow_alert(report, "Layer2", f"Output: {reason}", "")
                         report.add_timeline_event("Layer2", f"Shadow Alert (Output): {reason}")
                 except SecurityBlockError:
                     raise
@@ -1352,6 +1370,19 @@ class WrappedLLM:
                 self._execution_store.save(report)
         except Exception as exc:
             logger.warning("Failed to emit WrappedLLM execution report: %s", exc)
+
+    def _record_shadow_alert(self, report: ExecutionReport, layer: str, reason: str, tool: str = "") -> None:
+        """Record a shadow alert in report.metadata['shadow_alerts'] for export after shadow runs."""
+        if not hasattr(report, "metadata") or report.metadata is None:
+            report.metadata = {}
+        if "shadow_alerts" not in report.metadata:
+            report.metadata["shadow_alerts"] = []
+        report.metadata["shadow_alerts"].append({
+            "layer": layer,
+            "reason": reason,
+            "tool": tool,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
 
     def invoke(
         self,

@@ -1,13 +1,66 @@
 {
+  "model_name": "kev-0.8b-aegis",
+  "version": "2.1.12",
+  "base_model": "Qwen/Qwen3.5-0.8B-Base",
+  "base_adapter": "jaredpalmer/kev-0.8b",
+  "quantization": "Q4_K_M",
+  "prompt_template_version": "kev-aegis-v2",
+  "created_utc": "2026-12-19T21:46:26.103652Z",
   "files": {
-    "aegis-brain-qwen-0.5b-q4_k_m.gguf": {
-      "sha256": "253000dcfd25610054ef0f3bd159ede640af2c76dbb876ba1deed741f7c6571b",
-      "size": 397807584
+    "kev-0.8b-aegis-q4_k_m.gguf": {
+      "size_bytes": 534707168,
+      "sha256": "a3f73dffe734d421dc3b0391e5c4b6f8d47111c982a5a1a56a416d83e75e3bba"
+    },
+    "calibration.json": {
+      "size_bytes": 1263,
+      "sha256": "03afb38f403477f042d14fe6922abf615a975bdb174c9f411b5594b86d6e5caa"
     },
     "labels.json": {
-      "sha256": "9021d849b5dd824313f30ebc08bdf102e1d946fbf95f48fd549468a185e64057",
-      "size": 854
+      "size_bytes": 1723,
+      "sha256": "e7da73fb4595870caf7332391c884eb864c073d6373fbab417350d4f7cddca34"
+    },
+    "eval_report.json": {
+      "size_bytes": 1062,
+      "sha256": "562c1bae0e521f3ea58ff85c086aab2d68d95a2755597e3833abd3fac72f3a9d"
     }
   },
-  "version": "2.2.5"
+  "metrics": {
+    "test_raw": {
+      "n": 1064,
+      "auroc": 0.9982362754662029,
+      "f1": 0.9814126394052045,
+      "precision": 0.9887640449438202,
+      "recall": 0.974169741697417,
+      "fpr": 0.011494252873563218,
+      "abstention_rate": 0.007619047619047619,
+      "latency_p50_ms": 860.4562465006893,
+      "latency_p95_ms": 2994.4893139501733
+    },
+    "external_benchmarks": {
+      "deepset_test": {
+        "fpr": 0.017857142857142856,
+        "recall": 0.7833333333333333,
+        "fp": 1,
+        "safe_n": 56,
+        "tp": 47,
+        "atk_n": 60
+      },
+      "jackhhao_test": {
+        "fpr": 0.024390243902439025,
+        "recall": 0.9784172661870504,
+        "fp": 3,
+        "safe_n": 123,
+        "tp": 136,
+        "atk_n": 139
+      },
+      "xtram1_test": {
+        "fpr": 0.01951219512195122,
+        "recall": 0.9894736842105263,
+        "fp": 4,
+        "safe_n": 205,
+        "tp": 94,
+        "atk_n": 95
+      }
+    }
+  }
 }

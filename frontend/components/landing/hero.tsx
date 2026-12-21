@@ -10,12 +10,13 @@ import { gsap, ScrollTrigger, SplitText, useGSAP, prefersReducedMotion } from "@
 
 const GateScene = dynamic(() => import("@/components/landing/gate-scene"), { ssr: false })
 
-const LEGEND = [
-  { dot: "bg-[#8c9286]", text: "Routine calls go through" },
-  { dot: "bg-held", text: "Risky calls wait for a person" },
-  { dot: "bg-signal", text: "Approvals come back signed" },
-  { dot: "bg-blocked", text: "Dangerous calls are dropped" },
-]
+// Temporarily hidden for mobile layout fix.
+// const LEGEND = [
+//   { dot: "bg-[#8c9286]", text: "Routine calls go through" },
+//   { dot: "bg-held", text: "Risky calls wait for a person" },
+//   { dot: "bg-signal", text: "Approvals come back signed" },
+//   { dot: "bg-blocked", text: "Dangerous calls are dropped" },
+// ]
 
 export function Hero() {
   const root = useRef<HTMLElement>(null)
@@ -42,11 +43,13 @@ export function Hero() {
         },
       })
 
-      tl.from(q(".hero-copy"), { y: 20, autoAlpha: 0, duration: 1, stagger: 0.08 }, 0.95).from(
-        q(".hero-legend li"),
-        { y: 12, autoAlpha: 0, duration: 0.8, stagger: 0.07 },
-        1.25
-      )
+      tl.from(q(".hero-copy"), { y: 20, autoAlpha: 0, duration: 1, stagger: 0.08 }, 0.95)
+      // Temporarily disabled while hero legend bullet points are commented out.
+      // .from(
+      //   q(".hero-legend li"),
+      //   { y: 12, autoAlpha: 0, duration: 0.8, stagger: 0.07 },
+      //   1.25
+      // )
 
       // On the way out the stage tucks in a little, like a card being set down.
       gsap.to(q(".hero-stage"), {
@@ -113,6 +116,7 @@ export function Hero() {
             </div>
           </div>
 
+          {/* Temporarily hidden for mobile layout fix.
           <ul data-enter className="hero-legend grid max-w-[52rem] grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap" aria-label="What the animation shows">
             {LEGEND.map((l) => (
               <li key={l.text} className="flex items-center gap-2 text-sm text-[var(--rail-icon)]">
@@ -121,6 +125,7 @@ export function Hero() {
               </li>
             ))}
           </ul>
+          */}
         </div>
       </div>
     </section>

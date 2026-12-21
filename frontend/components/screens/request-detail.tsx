@@ -194,6 +194,16 @@ export function RequestDetailScreen({ id, projectId }: { id: string; projectId?:
   const list = [...(approvals.data?.data ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   const pending = list.find((a) => a.status === "PENDING")
   const latest = list[0]
+  // Reconcile stale APPROVAL_REQUIRED execution records once the linked approval is decided.
+  const view: ExecutionDetail = (() => {
+    if (d.outcome !== "APPROVAL_REQUIRED" || pending || !latest) return d
+    const st = String(latest.status).toUpperCase()
+    if (st === "DENIED") return { ...d, outcome: "APPROVAL_DENIED", approvalStatus: "DENIED" }
+    if (st === "EXPIRED") return { ...d, outcome: "APPROVAL_EXPIRED", approvalStatus: "EXPIRED" }
+    if (st === "CANCELLED") return { ...d, outcome: "CANCELLED", approvalStatus: "CANCELLED" }
+    if (st === "APPROVED") return { ...d, approvalStatus: "APPROVED" }
+    return d
+  })()
   const receipts = list.filter((a) => a.status === "APPROVED" && a.receipt)
   const notes = list.filter((a) => a.status !== "PENDING" && !(a.status === "APPROVED" && a.receipt))
   const project = (projects.data ?? []).find((p) => p.id === d.projectId)
@@ -205,11 +215,11 @@ export function RequestDetailScreen({ id, projectId }: { id: string; projectId?:
       <header className="flex flex-col gap-4 pt-4 pb-6 sm:pt-6 sm:pb-8">
         <BackLink />
         <div className="flex flex-wrap items-center gap-3">
-          <OutcomeChip outcome={d.outcome} approvalStatus={d.approvalStatus} long />
+          <OutcomeChip outcome={view.outcome} approvalStatus={view.approvalStatus} long />
           <RiskMeter level={d.riskLevel} />
         </div>
         <h1 className="line-clamp-3 max-w-[48ch] type-display-md text-ink">{title}</h1>
-        <p className="max-w-[72ch] type-body text-muted-ink">{verdict(d, latest)}</p>
+        <p className="max-w-[72ch] type-body text-muted-ink">{verdict(view, latest)}</p>
       </header>
 
       {pending ? (
@@ -221,7 +231,7 @@ export function RequestDetailScreen({ id, projectId }: { id: string; projectId?:
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
           <Card title="How Syrx decided" description="Each check this request went through, in order.">
-            <DecisionTrail steps={buildTrail(d, latest)} />
+            <DecisionTrail steps={buildTrail(view, latest)} />
           </Card>
 
           <Card title="Prompt and answer">
@@ -233,7 +243,7 @@ export function RequestDetailScreen({ id, projectId }: { id: string; projectId?:
                 <CodeBlock label="Answer" value={pretty(d.response)} prose={!/^[[{]/.test(d.response.trim())} />
               ) : (
                 <p className="type-small text-muted-ink">
-                  {d.outcome === "APPROVAL_REQUIRED" ? "No answer yet. The run continues after the decision." : "No answer was returned."}
+                  {view.outcome === "APPROVAL_REQUIRED" ? "No answer yet. The run continues after the decision." : "No answer was returned."}
                 </p>
               )}
             </div>

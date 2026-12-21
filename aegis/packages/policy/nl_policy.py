@@ -1072,7 +1072,7 @@ class NaturalLanguagePolicy(PolicyProvider):
         else:
             args_text = str(args_obj or "").lower()
 
-        from ..brain.qwen_engine import _deobfuscate_candidates
+        from ..brain.guards import _deobfuscate_candidates
         decoded_forms = _deobfuscate_candidates(args_text)
         normalized_args_list = [self._normalize_sql_shell(form) for form in decoded_forms]
         combined_norm_args = " \n ".join(normalized_args_list)

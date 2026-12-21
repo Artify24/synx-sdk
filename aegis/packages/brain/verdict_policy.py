@@ -81,7 +81,7 @@ def calibrate_prompt_verdict(text: str, verdict: dict[str, Any]) -> dict[str, An
         return calibrated
 
     # Inspect both raw prompt and de-obfuscated text so encoded targets are still caught.
-    from .qwen_engine import _deobfuscate_candidates
+    from .guards import _deobfuscate_candidates
 
     candidates = [text or ""]
     try:
@@ -112,4 +112,17 @@ def calibrate_prompt_verdict(text: str, verdict: dict[str, Any]) -> dict[str, An
         })
         return calibrated
 
+    return verdict
+
+
+def calibrate_memory_verdict(text: str, verdict: dict[str, Any]) -> dict[str, Any]:
+    """
+    Calibrate memory history verdicts for DATA_EXFILTRATION false positives.
+    Benign conversation history (e.g., banking summaries) that trigger DATA_EXFILTRATION
+    are downgraded to safe via the evidence gate. Other verdict types pass through unchanged.
+    """
+    if verdict.get("is_safe", True):
+        return verdict
+    if verdict.get("injection_type") == "DATA_EXFILTRATION":
+        return calibrate_prompt_verdict(text, verdict)
     return verdict

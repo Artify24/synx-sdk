@@ -106,6 +106,19 @@ class WrappedToolRunner:
         except Exception as exc:
             logger.warning("Failed to emit WrappedToolRunner execution report: %s", exc)
 
+    def _record_shadow_alert(self, report: ExecutionReport, layer: str, reason: str, tool: str) -> None:
+        """Record a shadow alert in report.metadata['shadow_alerts'] for export after shadow runs."""
+        if not hasattr(report, "metadata") or report.metadata is None:
+            report.metadata = {}
+        if "shadow_alerts" not in report.metadata:
+            report.metadata["shadow_alerts"] = []
+        report.metadata["shadow_alerts"].append({
+            "layer": layer,
+            "reason": reason,
+            "tool": tool,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+
     def _authorize(
         self,
         tool_name: str,
@@ -191,7 +204,9 @@ class WrappedToolRunner:
                 report.metrics.performance.total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 self._emit_report(report)
                 raise SecurityBlockError(reason)
-            report.add_timeline_event("Layer2", f"Shadow Alert: {tool_name} not in allowed_tools for {eff_agent}")
+            reason = f"Tool '{tool_name}' not in dynamic allowed_tools for agent '{eff_agent}'"
+            self._record_shadow_alert(report, "Layer2", reason, tool_name)
+            report.add_timeline_event("Layer2", f"Shadow Alert: {reason}")
 
         # 4. B2 + B3: Evaluate deterministic business triggers + NL rules on tool_name & tool_args
         args_dict = args if isinstance(args, dict) else {}
@@ -284,6 +299,7 @@ class WrappedToolRunner:
                 err = SecurityBlockError(reason)
                 setattr(err, "ticket", ticket)
                 raise err
+            self._record_shadow_alert(report, "Layer2", reason, tool_name)
             report.add_timeline_event("Layer2", f"Shadow Alert: {reason}")
 
         if pol.decision == "REQUIRE_APPROVAL" or self._policy_set.requires_approval(eff_agent, tool_name):
@@ -365,6 +381,7 @@ class WrappedToolRunner:
                     f"Approval required for tool '{tool_name}' (execution_id={exec_id}, args_hash={args_hash[:12]})",
                     ticket=ticket,
                 )
+            self._record_shadow_alert(report, "Layer2", f"Approval required for tool '{tool_name}'", tool_name)
             report.add_timeline_event("Layer2", f"Shadow Alert: approval required for {tool_name}")
 
         # 5. Layer 2 ToolArgumentValidator parity (SQLi, path traversal, shell/code injection, XSS)
@@ -399,6 +416,7 @@ class WrappedToolRunner:
                         report.metrics.performance.total_latency_ms = dur
                         self._emit_report(report)
                         raise SecurityBlockError(reason) from exc
+                    self._record_shadow_alert(report, "Layer2", f"Args validation: {reason}", tool_name)
                     report.add_timeline_event("Layer2", f"Shadow Alert (Args): {reason}")
 
         # 6. Layer 2 IFCTaintValidator parity (untrusted tool output -> high-risk tool sink)
@@ -461,6 +479,7 @@ class WrappedToolRunner:
                     self._emit_report(report)
                     raise ApprovalRequiredError(ifc_ticket["reason"], ticket=ifc_ticket)
                 else:
+                    self._record_shadow_alert(report, "Layer2", f"IFC Taint: {ifc_ticket['reason']}", tool_name)
                     report.add_timeline_event("Layer2", f"Shadow Alert (IFC): {ifc_ticket['reason']}")
 
         return report, t0
@@ -579,13 +598,24 @@ class WrappedToolRunner:
             report.metrics.performance.total_latency_ms = dur
             profile = self._get_session().policy_snapshot.resolve_agent(agent or self._agent_id)
             enforcement = (self._mode_override or profile.enforcement or "enforce").lower()
+            
+            # Record shadow alert for export
+            self._record_shadow_alert(report, "Layer5", reason, tool_name)
+            
             if enforcement == "enforce":
                 self._emit_report(report)
                 raise SecurityBlockError(reason) from exc
+            # In shadow/monitor mode: log the alert but return the original output
+            # (workflow continues without crashing)
             report.add_timeline_event("Layer5", f"Shadow Alert (Output Sanitization): {reason}")
-            # In monitor mode, return the original output (or sanitized version)
-            # but we've already blocked, so raise
-            raise
+            # Return the original unsanitized output so workflow continues
+            report.status = ExecutionStatus.SUCCESS
+            report.outcome = ExecutionOutcome.SUCCESS
+            report.governance.authorization_result = "PASS"
+            report.tool_calls[-1]["decision"] = "ALLOW"
+            report.tool_calls[-1]["status"] = "SUCCESS"
+            self._emit_report(report)
+            return out
 
         report.status = ExecutionStatus.SUCCESS
         report.outcome = ExecutionOutcome.SUCCESS
@@ -657,11 +687,24 @@ class WrappedToolRunner:
             report.metrics.performance.total_latency_ms = dur
             profile = self._get_session().policy_snapshot.resolve_agent(agent or self._agent_id)
             enforcement = (self._mode_override or profile.enforcement or "enforce").lower()
+            
+            # Record shadow alert for export
+            self._record_shadow_alert(report, "Layer5", reason, tool_name)
+            
             if enforcement == "enforce":
                 self._emit_report(report)
                 raise SecurityBlockError(reason) from exc
+            # In shadow/monitor mode: log the alert but return the original output
+            # (workflow continues without crashing)
             report.add_timeline_event("Layer5", f"Shadow Alert (Output Sanitization): {reason}")
-            raise
+            # Return the original unsanitized output so workflow continues
+            report.status = ExecutionStatus.SUCCESS
+            report.outcome = ExecutionOutcome.SUCCESS
+            report.governance.authorization_result = "PASS"
+            report.tool_calls[-1]["decision"] = "ALLOW"
+            report.tool_calls[-1]["status"] = "SUCCESS"
+            self._emit_report(report)
+            return out
 
         report.status = ExecutionStatus.SUCCESS
         report.outcome = ExecutionOutcome.SUCCESS

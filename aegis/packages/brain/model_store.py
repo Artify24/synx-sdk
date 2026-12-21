@@ -42,11 +42,12 @@ logger = logging.getLogger(__name__)
 
 MODELS_VERSION = os.getenv("AEGIS_MODELS_VERSION", _AEGIS_VERSION)
 
-DEFAULT_HF_REPO_ID = "artify24/aegis-model"
-DEFAULT_HF_REVISION = "55381115d5c6e1a93bdaf77756b33d1e54708c93"
-_CORE_MARKER = "aegis-brain-qwen-0.5b-q4_k_m.gguf"
-DEFAULT_MODEL_SIZE = 397807584
-DEFAULT_MODEL_SHA256 = "253000dcfd25610054ef0f3bd159ede640af2c76dbb876ba1deed741f7c6571b"
+DEFAULT_HF_REPO_ID = "artify24/syrx-mark-2"
+DEFAULT_HF_REVISION = "21ffd50"
+_CORE_MARKER = "kev-0.8b-aegis-q4_k_m.gguf"
+KEV_MODEL_FILENAME = "kev-0.8b-aegis-q4_k_m.gguf"
+DEFAULT_MODEL_SIZE = 534707168
+DEFAULT_MODEL_SHA256 = "a3f73dffe734d421dc3b0391e5c4b6f8d47111c982a5a1a56a416d83e75e3bba"
 
 _DISK_HEADROOM_BYTES = 200 * 1024 * 1024  # 200 MiB free headroom
 _DEFAULT_LOCK_TIMEOUT = 900.0
@@ -96,7 +97,7 @@ class ModelSpec:
     filename: str
     size: int
     sha256: str
-    companion_files: tuple[str, ...] = ("labels.json", "manifest.json")
+    companion_files: tuple[str, ...] = ("calibration.json", "labels.json", "eval_report.json", "manifest.json")
 
 
 DEFAULT_MODEL_SPEC = ModelSpec(
@@ -300,7 +301,7 @@ def verify_models_dir(model_root: str, required_file: Optional[str] = None) -> N
             missing.append(rel)
             continue
         expected_sha = info.get("sha256") if isinstance(info, dict) else None
-        expected_size = info.get("size") if isinstance(info, dict) else None
+        expected_size = (info.get("size") if info.get("size") is not None else info.get("size_bytes")) if isinstance(info, dict) else None
         if not expected_sha:
             bad.append(f"{rel} (missing sha256)")
             continue
@@ -403,6 +404,33 @@ def resolve_verified_model_path(
         logger.debug("model_store: aegis_brain_qwen fallback unavailable: %s", exc)
 
     return None, searched
+
+
+def resolve_kev_model_path(
+    *,
+    explicit_path: Optional[str] = None,
+    model_dir: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Locate and manifest-verify `kev-0.8b-aegis-q4_k_m.gguf` without auto-downloading.
+    Returns verified absolute path or None when not installed.
+    """
+    if explicit_path is not None:
+        exp = os.path.abspath(explicit_path)
+        if not os.path.isfile(exp):
+            return None
+        parent = os.path.dirname(exp)
+        if os.path.isfile(os.path.join(parent, "manifest.json")):
+            verify_models_dir(parent, required_file=os.path.basename(exp))
+        return exp
+
+    for root in _iter_core_roots(model_dir=model_dir):
+        candidate = os.path.join(root, KEV_MODEL_FILENAME)
+        if os.path.isfile(candidate):
+            if os.path.isfile(os.path.join(root, "manifest.json")):
+                verify_models_dir(root, required_file=KEV_MODEL_FILENAME)
+            return candidate
+    return None
 
 
 def _check_free_disk_space(target_dir: Path, required_bytes: int) -> None:

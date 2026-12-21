@@ -80,7 +80,7 @@ export function SiteFooter() {
     <footer className="border-t border-hairline">
       <div className="shell grid gap-12 py-14 md:grid-cols-12">
         <div className="flex flex-col gap-4 md:col-span-5">
-          <Wordmark />
+          <Wordmark fullLogo />
           <p className="max-w-[20rem] type-small text-muted-ink">
             Tool-call security for teams shipping AI agents.
           </p>

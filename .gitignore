@@ -80,6 +80,7 @@ testPrompts
 /docs/
 CHANGELOG.md
 aegis_qwen_brain_colab.ipynb
+aegis_kev_brain_colab.ipynb
 
 # Keep only packages/ and tests/ inside aegis/ on GitHub
 aegis/*

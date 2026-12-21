@@ -8,7 +8,7 @@ from ....config import normalize_aegis_mode
 from ..base import Layer1Stage
 from ..exceptions import MemoryValidationError
 from ....brain.scanner import invoke_scan_output, scan_output
-from ....brain.qwen_engine import _deobfuscate_candidates
+from ....brain.guards import _deobfuscate_candidates
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +119,9 @@ class MemoryValidationStage(Layer1Stage):
             # 3. Model scan — catches niche/obfuscated poisoning the regexes miss.
             if self.model_scan and full_history_str.strip():
                 mb = invoke_scan_output(scan_output, full_history_str, brain=self.brain)
+                from ....brain.verdict_policy import calibrate_memory_verdict
+
+                mb = calibrate_memory_verdict(full_history_str, mb)
                 if mb.get("is_safe") is False:
                     model_flagged = True
                     inj = str(mb.get("injection_type") or "MEMORY_POISONING")

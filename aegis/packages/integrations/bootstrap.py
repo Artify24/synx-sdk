@@ -73,7 +73,11 @@ class AegisBootstrap:
 
         self.policy_set = policy_set or FilePolicySet.default()
         self.data_mode = (data_mode or os.getenv("AEGIS_DATA_MODE") or "metadata_only").strip().lower()
-        self.mode = mode.strip().lower() if isinstance(mode, str) and mode.strip() else None
+        # Normalize mode: accept "enforce", "shadow", "monitor" (treat "shadow" identically to "monitor")
+        raw_mode = mode.strip().lower() if isinstance(mode, str) and mode.strip() else "enforce"
+        if raw_mode not in ("enforce", "shadow", "monitor"):
+            raise ValueError(f"Invalid mode '{raw_mode}': must be 'enforce', 'shadow', or 'monitor'")
+        self.mode = raw_mode
         self.analyzer = analyzer
         self._sanitize_tool_outputs = sanitize_tool_outputs
 

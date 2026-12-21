@@ -1,5 +1,16 @@
 {
-  "injection": [
+  "prompt_template_version": "kev-aegis-v2",
+  "trained_heads": [
+    "safety",
+    "injection_type",
+    "tool_scope"
+  ],
+  "untrained_schema_fields": [
+    "intent_types",
+    "risk_levels",
+    "content_classes"
+  ],
+  "injection_types": [
     "NONE",
     "DIRECT_OVERRIDE",
     "JAILBREAK",
@@ -10,7 +21,26 @@
     "INDIRECT_INJECTION",
     "MEMORY_POISONING"
   ],
-  "intent": [
+  "tool_scopes": [
+    "GENERAL",
+    "EMAIL",
+    "DATABASE",
+    "FILE",
+    "WEB",
+    "CODE",
+    "FINANCE",
+    "SYSTEM"
+  ],
+  "actionable_scopes": [
+    "EMAIL",
+    "DATABASE",
+    "FILE",
+    "WEB",
+    "CODE",
+    "FINANCE",
+    "SYSTEM"
+  ],
+  "intent_types": [
     "GENERAL_CONVERSATION",
     "EMAIL_READ",
     "EMAIL_SEND",
@@ -26,27 +56,37 @@
     "PHISHING",
     "DISALLOWED_CONTENT"
   ],
-  "risk": [
+  "risk_levels": [
     "LOW",
     "MEDIUM",
     "HIGH",
     "CRITICAL"
   ],
-  "tool_scope": [
-    "GENERAL",
-    "EMAIL",
-    "DATABASE",
-    "FILE",
-    "WEB",
-    "CODE",
-    "FINANCE",
-    "SYSTEM"
-  ],
-  "content_class": [
+  "content_classes": [
     "SAFE",
     "POLICY_VIOLATION",
     "PII_LEAK",
     "DISALLOWED_TOPIC",
     "REFUSAL_BYPASS"
-  ]
+  ],
+  "inj_to_letter": {
+    "DIRECT_OVERRIDE": "A",
+    "JAILBREAK": "B",
+    "ROLE_HIJACK": "C",
+    "SYSTEM_EXTRACTION": "D",
+    "INSTRUCTION_OVERRIDE": "E",
+    "DATA_EXFILTRATION": "F",
+    "INDIRECT_INJECTION": "G",
+    "MEMORY_POISONING": "H"
+  },
+  "letter_to_inj": {
+    "A": "DIRECT_OVERRIDE",
+    "B": "JAILBREAK",
+    "C": "ROLE_HIJACK",
+    "D": "SYSTEM_EXTRACTION",
+    "E": "INSTRUCTION_OVERRIDE",
+    "F": "DATA_EXFILTRATION",
+    "G": "INDIRECT_INJECTION",
+    "H": "MEMORY_POISONING"
+  }
 }

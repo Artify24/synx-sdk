@@ -402,19 +402,19 @@ def judge_request(prompt: str, layer1: dict, policies: list[str],
         except Exception as e:  # noqa: BLE001
             logger.warning("judge skipped (%s)", e)
 
-    # (2) Optional local Qwen SLM judge when no external judge answered
+    # (2) Optional local Kev-0.8B SLM judge when no external judge answered
     if use_qwen:
         try:
-            from ..brain.qwen_engine import QwenBrainEngine
-            _qwen = QwenBrainEngine()
-            if _qwen.llm is not None:
-                qwen_verdict = _qwen.judge(prompt=prompt, policies=policies, tools=tools)
-                if qwen_verdict is not None:
-                    _CACHE.put(key, qwen_verdict)
+            from ..brain.kev_engine import KevBrainEngine
+            _kev = KevBrainEngine()
+            if _kev.llm is not None:
+                kev_verdict = _kev.judge(prompt=prompt, policies=policies, tools=tools)
+                if kev_verdict is not None:
+                    _CACHE.put(key, kev_verdict)
                     if disk is not None:
-                        disk.put(key, qwen_verdict)
-                    return qwen_verdict
+                        disk.put(key, kev_verdict)
+                    return kev_verdict
         except Exception as e:
-            logger.debug("Qwen SLM judge skipped (%s)", e)
+            logger.debug("Kev SLM judge skipped (%s)", e)
 
     return None
