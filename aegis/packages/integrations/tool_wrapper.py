@@ -17,7 +17,7 @@ import inspect
 import json
 import logging
 import time
-from typing import Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Optional
 import uuid
 
 from ..governance.ifc import IFCContext, TaintLevel
@@ -30,7 +30,7 @@ from ..observability.models import BlockKind, ExecutionOutcome, ExecutionReport,
 from ..policy.file_policy import FilePolicySet
 
 # SessionGuard is defined in bootstrap; we use a forward reference type
-if False:
+if TYPE_CHECKING:
     from .bootstrap import SessionGuard
 
 logger = logging.getLogger("aegis.integrations.tool_wrapper")
@@ -476,6 +476,15 @@ class WrappedToolRunner:
                         "callable": lambda: self._execute_tool(tool_name, args_dict, **call_kwargs),
                     }
                     session.parked_calls[exec_id] = parked_entry
+                    if self._execution_store is not None:
+                        if hasattr(self._execution_store, "submit_approval_async"):
+                            self._execution_store.submit_approval_async(ifc_ticket)
+                        elif hasattr(self._execution_store, "submit_approval_sync"):
+                            created = self._execution_store.submit_approval_sync(ifc_ticket)
+                            if isinstance(created, dict) and created.get("approval_id"):
+                                ifc_ticket["approval_id"] = created["approval_id"]
+                                if created.get("expires_at"):
+                                    ifc_ticket["expires_at"] = created["expires_at"]
                     self._emit_report(report)
                     raise ApprovalRequiredError(ifc_ticket["reason"], ticket=ifc_ticket)
                 else:

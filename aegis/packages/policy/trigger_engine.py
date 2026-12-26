@@ -40,6 +40,35 @@ def _to_float(val: Any) -> Optional[float]:
         return None
 
 
+def _as_str_list(val: Any) -> list[str]:
+    if isinstance(val, (list, tuple, set)):
+        return [str(x) for x in val]
+    return [str(val)]
+
+
+def _actual_str_items(actual: Any) -> list[str]:
+    if isinstance(actual, (list, tuple, set)):
+        return [str(x) for x in actual]
+    return [str(actual)]
+
+
+_TRIGGER_OPS = (
+    "_not_endswith",
+    "_not_startswith",
+    "_not_contains",
+    "_not_in",
+    "_endswith",
+    "_startswith",
+    "_contains",
+    "_gte",
+    "_lte",
+    "_gt",
+    "_lt",
+    "_eq",
+    "_in",
+)
+
+
 def _match_condition(
     cond: dict[str, Any],
     *,
@@ -83,7 +112,7 @@ def _match_condition(
             raw_spec = key[len("tool_args."):]
             op = "eq"
             field_path = raw_spec
-            for suffix in ("_gte", "_lte", "_gt", "_lt", "_eq", "_in"):
+            for suffix in _TRIGGER_OPS:
                 if raw_spec.endswith(suffix):
                     op = suffix[1:]
                     field_path = raw_spec[: -len(suffix)]
@@ -98,7 +127,64 @@ def _match_condition(
                     return False
             elif op == "in":
                 exp_list = expected if isinstance(expected, (list, tuple, set)) else [expected]
-                if actual not in exp_list:
+                exp_low = {str(x).lower() for x in exp_list}
+                if isinstance(actual, (list, tuple, set)):
+                    if not any(str(x).lower() in exp_low if isinstance(x, str) else x in exp_list for x in actual):
+                        return False
+                else:
+                    if isinstance(actual, str):
+                        if actual.lower() not in exp_low:
+                            return False
+                    elif actual not in exp_list:
+                        return False
+            elif op == "not_in":
+                exp_list = expected if isinstance(expected, (list, tuple, set)) else [expected]
+                exp_low = {str(x).lower() for x in exp_list}
+                if isinstance(actual, (list, tuple, set)):
+                    if not any(str(x).lower() not in exp_low if isinstance(x, str) else x not in exp_list for x in actual):
+                        return False
+                else:
+                    if isinstance(actual, str):
+                        if actual.lower() in exp_low:
+                            return False
+                    elif actual in exp_list:
+                        return False
+            elif op == "endswith":
+                suffixes = [s.lower() for s in _as_str_list(expected) if s]
+                items = _actual_str_items(actual)
+                if not items or not any(it.strip().lower().endswith(tuple(suffixes)) for it in items):
+                    return False
+            elif op == "not_endswith":
+                suffixes = tuple(s.lower() for s in _as_str_list(expected) if s)
+                items = _actual_str_items(actual)
+                if not items or not suffixes:
+                    return False
+                # Match if ANY value (or list element) does NOT end with an allowed suffix.
+                if not any(not it.strip().lower().endswith(suffixes) for it in items):
+                    return False
+            elif op == "startswith":
+                prefixes = tuple(s.lower() for s in _as_str_list(expected) if s)
+                items = _actual_str_items(actual)
+                if not items or not prefixes or not any(it.strip().lower().startswith(prefixes) for it in items):
+                    return False
+            elif op == "not_startswith":
+                prefixes = tuple(s.lower() for s in _as_str_list(expected) if s)
+                items = _actual_str_items(actual)
+                if not items or not prefixes:
+                    return False
+                if not any(not it.strip().lower().startswith(prefixes) for it in items):
+                    return False
+            elif op == "contains":
+                terms = [s.lower() for s in _as_str_list(expected) if s]
+                items = _actual_str_items(actual)
+                if not items or not terms or not any(t in it.lower() for it in items for t in terms):
+                    return False
+            elif op == "not_contains":
+                terms = [s.lower() for s in _as_str_list(expected) if s]
+                items = _actual_str_items(actual)
+                if not items or not terms:
+                    return False
+                if not any(all(t not in it.lower() for t in terms) for it in items):
                     return False
             else:
                 a_num = _to_float(actual)

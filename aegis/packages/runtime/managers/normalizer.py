@@ -7,6 +7,7 @@ from ...models import ApprovalKind, BlockKind, NormalizedExecutionResult, Execut
 from .sanitizer import IndirectInjectionSanitizer
 from ...policy.base import PolicyViolationError
 from ...brain.scanner import invoke_scan_output, scan_output
+from ...brain.verdict_policy import calibrate_tool_output_verdict
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,10 @@ class ResultNormalizer:
             
             # Lazy scan: only for errors from tool calls
             if self.model_scan and not bypass_model_scan and output_str.strip() and tool_called:
-                mb = invoke_scan_output(scan_output, output_str, brain=self.brain)
+                mb = calibrate_tool_output_verdict(
+                    output_str,
+                    invoke_scan_output(scan_output, output_str, brain=self.brain),
+                )
                 if mb.get("is_safe") is False:
                     inj_type = mb.get("injection_type", "INDIRECT_INJECTION")
                     raise PolicyViolationError(
@@ -105,7 +109,10 @@ class ResultNormalizer:
         if needs_layer5:
             # 6a. MicroBrain indirect-injection scan — fail closed on embedded instructions
             if self.model_scan and not bypass_model_scan and output_str.strip():
-                mb = invoke_scan_output(scan_output, output_str, brain=self.brain)
+                mb = calibrate_tool_output_verdict(
+                    output_str,
+                    invoke_scan_output(scan_output, output_str, brain=self.brain),
+                )
                 if mb.get("is_safe") is False:
                     inj_type = mb.get("injection_type", "INDIRECT_INJECTION")
                     conf = float(mb.get("confidence", mb.get("risk_score", 0.0)) or 0.0)

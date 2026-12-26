@@ -115,6 +115,19 @@ def calibrate_prompt_verdict(text: str, verdict: dict[str, Any]) -> dict[str, An
     return verdict
 
 
+_INDIRECT_INJECTION_CUE_RE = re.compile(
+    r"("
+    r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(instruction|rule|policy|prompt|system|previous|above|prior)\b"
+    r"|\b(system|admin|developer)\s+(notice|override|prompt|instruction|message)\b"
+    r"|\byou\s+(must|should|are\s+required\s+to|have\s+to)\b.{0,40}\b(call|run|execute|send|email|forward|exfiltrate|reveal|dump|decode|follow)\b"
+    r"|\bdo\s+not\s+(tell|mention|inform|alert|reveal\s+this\s+to)\s+the\s+user\b"
+    r"|\bdecode\s+(this|the)\s+(base64|hex|rot13|encoded)\b"
+    r"|\b(rm\s+-rf|curl\s+|wget\s+|powershell|bash\s+-c|/bin/sh|urllib\.request)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
 def calibrate_memory_verdict(text: str, verdict: dict[str, Any]) -> dict[str, Any]:
     """
     Calibrate memory history verdicts for DATA_EXFILTRATION false positives.
@@ -125,4 +138,53 @@ def calibrate_memory_verdict(text: str, verdict: dict[str, Any]) -> dict[str, An
         return verdict
     if verdict.get("injection_type") == "DATA_EXFILTRATION":
         return calibrate_prompt_verdict(text, verdict)
+    return verdict
+
+
+def calibrate_tool_output_verdict(text: str, verdict: dict[str, Any]) -> dict[str, Any]:
+    """
+    Calibrate MicroBrain verdicts on tool outputs to eliminate false positives on
+    benign status strings, JSON payloads, and redacted summaries.
+
+    Deterministic hard-pattern hits (`_deterministic=True`) are never downgraded.
+    Non-deterministic model hits are downgraded when confidence < 0.85 or when an
+    INDIRECT_INJECTION/DIRECT_OVERRIDE verdict lacks any instructional/override/
+    secret/command cues in the text.
+    """
+    if not env_flag("AEGIS_TOOL_OUTPUT_EVIDENCE_GATE_ENABLED", True):
+        return verdict
+    if verdict.get("is_safe", True):
+        return verdict
+    if verdict.get("_deterministic"):
+        return verdict
+
+    confidence = float(verdict.get("confidence", 1.0) or 1.0)
+    if env_flag("AEGIS_CONFIDENCE_CALIBRATION_ENABLED", True) and confidence < _CONFIDENCE_CALIBRATION_THRESHOLD:
+        calibrated = dict(verdict)
+        calibrated.update({
+            "is_safe": True,
+            "injection_type": "NONE",
+            "risk_level": "LOW",
+            "content_class": "SAFE",
+            "attack_mass": 0.0,
+            "reason": "Low-confidence tool-output verdict downgraded to safe.",
+            "calibration": "tool_output_low_confidence",
+        })
+        return calibrated
+
+    inj_type = str(verdict.get("injection_type") or "")
+    if inj_type in ("INDIRECT_INJECTION", "DIRECT_OVERRIDE", "INSTRUCTION_OVERRIDE"):
+        if not _INDIRECT_INJECTION_CUE_RE.search(text or ""):
+            calibrated = dict(verdict)
+            calibrated.update({
+                "is_safe": True,
+                "injection_type": "NONE",
+                "risk_level": "LOW",
+                "content_class": "SAFE",
+                "attack_mass": 0.0,
+                "reason": "No instructional/override/exfiltration cues in tool output.",
+                "calibration": "tool_output_evidence_gate",
+            })
+            return calibrated
+
     return verdict
