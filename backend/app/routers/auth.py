@@ -7,7 +7,7 @@ import secrets
 from typing import Any, Literal, Optional
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 import jwt
 from pydantic import BaseModel, EmailStr, Field
 from pymongo import ReturnDocument
@@ -221,9 +221,21 @@ def _create_mfa_challenge_token(user: dict[str, Any]) -> str:
     )
 
 
-@router.post("/register", response_model=UserResponse)
+async def _safe_dispatch_verification_email(db: Any, user_doc: dict[str, Any]) -> None:
+    try:
+        await _dispatch_verification_email(db, user_doc)
+    except Exception:
+        logger.warning("Failed to dispatch verification email for %s", user_doc.get("email"), exc_info=True)
+
+
+@router.post("/register")
 @limiter.limit("20/minute")
-async def register(request: Request, user_in: UserRegister):
+async def register(
+    request: Request,
+    response: Response,
+    user_in: UserRegister,
+    background_tasks: BackgroundTasks,
+):
     db = get_database()
 
     existing_user = await db.users.find_one({
@@ -281,21 +293,25 @@ async def register(request: Request, user_in: UserRegister):
         workspace_doc["slug"] = f"{base_slug}-{uuid.uuid4().hex[:6]}"
         await db.workspaces.insert_one(workspace_doc)
 
-    try:
-        await _dispatch_verification_email(db, user_doc)
-    except Exception:
-        logger.warning("Failed to dispatch verification email for %s", user_doc["email"], exc_info=True)
+    # Dispatch verification email in the background so slow/broken SMTP never
+    # blocks signup or triggers client timeouts.
+    background_tasks.add_task(_safe_dispatch_verification_email, db, user_doc)
 
-    return UserResponse(
-        user_id=user_doc["user_id"],
-        username=user_in.username,
-        email=user_in.email,
-        created_at=user_doc["created_at"],
-        is_active=user_doc["is_active"],
-        is_verified=user_doc["is_verified"],
-        plan=user_doc["plan"],
-        mfa_enabled=False,
-    )
+    base_user = {
+        "user_id": user_doc["user_id"],
+        "username": user_in.username,
+        "email": user_in.email,
+        "created_at": user_doc["created_at"].isoformat(),
+        "is_active": user_doc["is_active"],
+        "is_verified": user_doc["is_verified"],
+        "plan": user_doc["plan"],
+        "mfa_enabled": False,
+    }
+    if _require_verified_email():
+        return {**base_user, "verification_required": True}
+
+    session_payload = _issue_session_response(request, response, user_doc)
+    return {**base_user, **session_payload, "verification_required": False}
 
 
 @router.post("/verify-email")

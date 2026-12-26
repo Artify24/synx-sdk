@@ -1,8 +1,10 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
 import { useId, useState } from "react"
 
+import { type MeResponse, useAuth } from "@/components/app/auth-provider"
 import { AuthHeading, AuthLink, CONTROL, FormError, Pending } from "@/components/auth/bits"
 import { GoogleButton, GoogleDivider } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
@@ -11,15 +13,36 @@ import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api"
 
+interface RegisterResponse {
+  verification_required?: boolean
+  user?: MeResponse
+}
+
 export function RegisterForm() {
   const id = useId()
+  const router = useRouter()
+  const { setSession, refreshUser } = useAuth()
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [needsVerify, setNeedsVerify] = useState(false)
 
   const register = useMutation({
     mutationFn: () => {
-      return api.post("/auth/register", { username: username.trim(), email: email.trim(), password }, { quiet: true, noRedirect: true })
+      return api.post<RegisterResponse>(
+        "/auth/register",
+        { username: username.trim(), email: email.trim(), password },
+        { quiet: true, noRedirect: true, headers: { "X-Auth-Transport": "cookie" } }
+      )
+    },
+    onSuccess: async (data) => {
+      if (data?.verification_required) {
+        setNeedsVerify(true)
+        return
+      }
+      if (data?.user) setSession(data.user)
+      else await refreshUser()
+      router.replace("/dashboard")
     },
   })
   const resend = useMutation({
@@ -30,7 +53,7 @@ export function RegisterForm() {
     onError: (err) => toast.add({ type: "error", title: "Couldn’t send the email", description: errorMessage(err) }),
   })
 
-  if (register.isSuccess) {
+  if (needsVerify) {
     return (
       <div className="flex flex-col gap-5">
         <AuthHeading title="Check your inbox">
