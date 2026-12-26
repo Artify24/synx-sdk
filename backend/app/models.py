@@ -172,8 +172,9 @@ class Policy(MongoBaseModel):
     workspace_id: str
     name: str
     enabled: bool = True
-    scope: str = "global"  # "global" | "project" | "tool"
+    scope: str = "global"  # "global" | "project" | "tool" | "agent"
     description: str
+    agent_id: Optional[str] = None  # optional exact id or prefix wildcard (e.g. "finance-*")
     triggers: int = 0
     created_by: Optional[str] = None
 
@@ -182,12 +183,14 @@ class PolicyCreate(BaseModel):
     name: str
     scope: str = "global"
     description: str
+    agent_id: Optional[str] = None
     enabled: Optional[bool] = True
 
 class PolicyUpdate(BaseModel):
     name: Optional[str] = None
     scope: Optional[str] = None
     description: Optional[str] = None
+    agent_id: Optional[str] = None
     enabled: Optional[bool] = None
     triggers: Optional[int] = None
 

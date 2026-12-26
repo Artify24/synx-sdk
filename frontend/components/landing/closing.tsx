@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { GitHubIcon, REPO_URL, Wordmark } from "@/components/brand"
+import { CONTACT_EMAIL, GitHubIcon, LINKEDIN_URL, LinkedInIcon, REPO_URL, Wordmark } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 
 /** 44px tall on phones so footer links are easy to tap. */
@@ -49,16 +49,16 @@ const columns = [
     title: "Product",
     links: [
       { href: "#decide", label: "How it decides" },
-      { href: "#checks", label: "The five checks" },
-      { href: "#rules", label: "Rules" },
-      { href: "#receipts", label: "Receipts" },
+      { href: "#demo", label: "Live demo" },
+      { href: "#checks", label: "Dynamic tooling" },
+      { href: "#evaluation", label: "Benchmarks" },
       { href: "#pricing", label: "Pricing" },
     ],
   },
   {
     title: "Developers",
     links: [
-      { href: "#quickstart", label: "Quickstart" },
+      { href: "#quickstart", label: "SDK, Wrapper & Proxy" },
       { href: REPO_URL, label: "Source on GitHub", external: true },
       {
         href: `${REPO_URL}/blob/main/CHANGELOG.md`,
@@ -68,8 +68,11 @@ const columns = [
     ],
   },
   {
-    title: "Account",
+    title: "Company",
     links: [
+      { href: "/contact", label: "Talk to us" },
+      { href: LINKEDIN_URL, label: "LinkedIn", external: true },
+      { href: `mailto:${CONTACT_EMAIL}`, label: "Email", external: true },
       { href: "/login", label: "Sign in" },
     ],
   },
@@ -131,14 +134,24 @@ export function SiteFooter() {
           <p className="type-small text-muted-ink">
             © 2026 Artify24. MIT licensed.
           </p>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
-          >
-            <GitHubIcon /> Artify24/aegis-sdk
-          </a>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
+            >
+              <LinkedInIcon /> LinkedIn
+            </a>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
+            >
+              <GitHubIcon /> Artify24/synx-sdk
+            </a>
+          </div>
         </div>
       </div>
     </footer>

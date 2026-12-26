@@ -165,8 +165,13 @@ class PolicyCache:
         current_hash = self.current().policy_hash
         
         try:
-            # Pass If-None-Match header for 304 support
-            data = await self._approval_client.fetch_bootstrap(if_none_match=current_hash)
+            # Pass If-None-Match header for 304 support. An empty current_hash (no snapshot
+            # fetched yet) must bypass the client-side cache entirely (force_refresh=True),
+            # otherwise a stale/empty cached bootstrap would mask live policy edits.
+            data = await self._approval_client.fetch_bootstrap(
+                if_none_match=current_hash,
+                force_refresh=(current_hash == ""),
+            )
         except Exception as exc:
             logger.debug("Policy refresh failed: %s", exc)
             return False

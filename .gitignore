@@ -54,6 +54,7 @@ Thumbs.db
 
 # ===== Aegis Specific =====
 reports/
+benchmarks/
 uv.lock
 aegis_audit/
 *.tsbuildinfo

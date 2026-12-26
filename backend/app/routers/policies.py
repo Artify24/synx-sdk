@@ -59,6 +59,9 @@ async def create_policy(
     workspace_id: Optional[str] = Query(default=None),
     user: dict = Depends(get_current_user),
 ):
+    if not (policy_in.name or "").strip():
+        raise HTTPException(status_code=422, detail="Policy name cannot be empty.")
+
     db = get_database()
     target_ws = await _resolve_target_workspace(db, user, policy_in.workspace_id or workspace_id)
 
@@ -73,6 +76,7 @@ async def create_policy(
         "enabled": policy_in.enabled if policy_in.enabled is not None else True,
         "scope": policy_in.scope,
         "description": policy_in.description,
+        "agent_id": (policy_in.agent_id or "").strip() or None,
         "triggers": 0,
         "created_by": user["user_id"],
     }
@@ -93,6 +97,10 @@ async def update_policy(id: str, policy_in: PolicyUpdate, user: dict = Depends(g
     await verify_workspace_access(db, ws_id, user, allowed_roles=WRITER_ROLES)
 
     update_data = {k: v for k, v in policy_in.model_dump(exclude_unset=True).items()}
+    if "name" in update_data and not str(update_data["name"] or "").strip():
+        raise HTTPException(status_code=422, detail="Policy name cannot be empty.")
+    if "agent_id" in update_data:
+        update_data["agent_id"] = (str(update_data["agent_id"] or "")).strip() or None
     if update_data:
         await db.policies.update_one({"_id": id, "workspace_id": ws_id}, {"$set": update_data})
         doc = await db.policies.find_one({"_id": id})

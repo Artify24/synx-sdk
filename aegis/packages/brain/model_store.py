@@ -6,7 +6,6 @@ Resolution order (first match wins, negative checks never cached):
   2. ``$AEGIS_MODELS_DIR``            (user override / air-gapped deployments)
   3. ``packages/brain/models/``       (repo / editable checkout)
   4. User cache directory             (OS cache for one-time HF downloads)
-  5. ``aegis_brain_qwen``             (optional ``[shards]`` air-gapped wheel)
 
 Downloaded and cached GGUF weights are strictly verified by exact byte size and
 streaming SHA-256 before loading.
@@ -43,11 +42,11 @@ logger = logging.getLogger(__name__)
 MODELS_VERSION = os.getenv("AEGIS_MODELS_VERSION", _AEGIS_VERSION)
 
 DEFAULT_HF_REPO_ID = "artify24/syrx-mark-2"
-DEFAULT_HF_REVISION = "21ffd50"
-_CORE_MARKER = "kev-0.8b-aegis-q4_k_m.gguf"
-KEV_MODEL_FILENAME = "kev-0.8b-aegis-q4_k_m.gguf"
+DEFAULT_HF_REVISION = "07a81b3"
+_CORE_MARKER = "syrx-mark-32.gguf"
+KEV_MODEL_FILENAME = "syrx-mark-32.gguf"
 DEFAULT_MODEL_SIZE = 534707168
-DEFAULT_MODEL_SHA256 = "a3f73dffe734d421dc3b0391e5c4b6f8d47111c982a5a1a56a416d83e75e3bba"
+DEFAULT_MODEL_SHA256 = "dd28f9c8fc5ed2f6b9472141ad56ad465642b20dfd470ec781e86d8a2e3acbfb"
 
 _DISK_HEADROOM_BYTES = 200 * 1024 * 1024  # 200 MiB free headroom
 _DEFAULT_LOCK_TIMEOUT = 900.0
@@ -152,18 +151,6 @@ def resolve_core_models_root() -> Optional[str]:
             logger.debug("model_store: verified Qwen models at %s", root)
             return root
 
-    try:
-        import aegis_brain_qwen  # type: ignore[import-not-found]
-
-        qwen_path = aegis_brain_qwen.get_qwen_model_path()
-        if qwen_path and os.path.isfile(qwen_path):
-            pkg_root = str(Path(qwen_path).parent)
-            _resolved_core_root = pkg_root
-            logger.debug("model_store: assembled Qwen model via aegis_brain_qwen at %s", pkg_root)
-            return pkg_root
-    except Exception as exc:
-        logger.debug("model_store: aegis_brain_qwen fallback unavailable: %s", exc)
-
     logger.debug(
         "model_store: Qwen model '%s' not found locally; run `aegis-download-models` or set $AEGIS_MODELS_DIR.",
         _CORE_MARKER,
@@ -203,7 +190,6 @@ def _iter_core_roots(model_dir: Optional[str] = None) -> Sequence[str]:
 
     _add(os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"))
     _add(str(get_user_models_dir()))
-    _add(_find_package_dir("aegis_brain_qwen"))
 
     return roots
 
@@ -390,18 +376,6 @@ def resolve_verified_model_path(
         if os.path.isfile(candidate):
             _verify_candidate_in_dir(root, candidate, spec)
             return candidate, searched
-
-    try:
-        import aegis_brain_qwen  # type: ignore[import-not-found]
-
-        qwen_path = aegis_brain_qwen.get_qwen_model_path()
-        if qwen_path:
-            searched.append(qwen_path)
-            if os.path.isfile(qwen_path):
-                verify_model_file(qwen_path, expected_size=spec.size, expected_sha256=spec.sha256)
-                return qwen_path, searched
-    except Exception as exc:
-        logger.debug("model_store: aegis_brain_qwen fallback unavailable: %s", exc)
 
     return None, searched
 
@@ -687,7 +661,21 @@ def cli_download(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="Emit machine-readable JSON status.",
     )
+    parser.add_argument(
+        "--skip-server",
+        action="store_true",
+        help="Skip pre-downloading the llama-server runtime binary (GGUF model only).",
+    )
+    parser.add_argument(
+        "--only-server",
+        action="store_true",
+        help="Only pre-download the llama-server runtime binary (skip GGUF model weights).",
+    )
     args = parser.parse_args(argv)
+
+    if args.only_server and args.check:
+        print("ERROR: --only-server cannot be combined with --check.", file=sys.stderr)
+        return 2
 
     payload: dict[str, Any] = {
         "repo_id": DEFAULT_MODEL_SPEC.repo_id,
@@ -699,6 +687,18 @@ def cli_download(argv: Optional[Sequence[str]] = None) -> int:
     }
 
     try:
+        from .server_runtime import ensure_llama_server
+
+        if args.only_server:
+            server_path = ensure_llama_server(download=True)
+            payload["server_path"] = server_path
+            payload["status"] = "ready"
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                print(f"Aegis llama-server ready: {server_path}")
+            return 0
+
         if args.check:
             found, searched = resolve_verified_model_path(model_dir=args.target_dir)
             if not found:
@@ -719,6 +719,10 @@ def cli_download(argv: Optional[Sequence[str]] = None) -> int:
                 model_dir=args.target_dir,
             )
             payload["status"] = "downloaded" if args.force else "ready"
+            # Pre-fetch the llama-server runtime too so Docker/CI images can warm both
+            # the GGUF model and the server binary in a single command.
+            if not args.skip_server:
+                payload["server_path"] = ensure_llama_server(download=True)
         payload["path"] = path
         if args.json:
             print(json.dumps(payload, indent=2))

@@ -47,7 +47,8 @@ def test_pyproject_pure_python_dependencies_and_extras():
     opt_sec = _extract_toml_section(pyproject, "project.optional-dependencies")
     assert "local = [" not in opt_sec
     assert "llama-cpp-python" not in opt_sec
-    assert f'shards = ["aegis-brain-qwen=={_version.__version__}"]' in opt_sec
+    assert "aegis-brain-qwen" not in opt_sec
+    assert "shards = [" not in opt_sec
     assert "crewai" not in opt_sec
 
     all_match = re.search(r"all\s*=\s*\[([\s\S]*?)\]", opt_sec)

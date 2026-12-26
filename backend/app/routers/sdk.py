@@ -53,12 +53,16 @@ async def _build_bootstrap_payload(db: Any, project: dict[str, Any]) -> dict[str
     policies: list[dict[str, Any]] = []
     cursor = db.policies.find({"workspace_id": workspace_id, "enabled": True})
     async for doc in cursor:
-        policies.append({
+        policy_item: dict[str, Any] = {
             "id": str(doc.get("_id") or ""),
             "name": doc.get("name") or "",
             "scope": doc.get("scope") or "global",
             "description": doc.get("description") or "",
-        })
+        }
+        agent_id = (doc.get("agent_id") or "").strip()
+        if agent_id:
+            policy_item["agent_id"] = agent_id
+        policies.append(policy_item)
 
     policy_hash = _compute_policy_hash(policies)
 
@@ -148,6 +152,7 @@ async def sdk_auth(request: Request):
 
 
 @router.get("/bootstrap")
+@sdk_limiter.limit(os.getenv("AEGIS_RATE_LIMIT_SDK_BOOTSTRAP", "120/minute"))
 async def sdk_bootstrap(request: Request, response: Response, sdk_context: dict = Depends(get_sdk_context)):
     """Return full zero-config SDK bootstrap settings for an authenticated project.
     

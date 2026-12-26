@@ -157,14 +157,26 @@ class ApprovalClient:
                 raise ApprovalUnavailableError(f"Approval backend retry failed: {exc}") from exc
         return resp
 
-    async def fetch_bootstrap(self, *, if_none_match: Optional[str] = None) -> Optional[dict[str, Any]]:
+    async def fetch_bootstrap(
+        self,
+        *,
+        if_none_match: Optional[str] = None,
+        force_refresh: bool = False,
+    ) -> Optional[dict[str, Any]]:
         """Fetch zero-config SDK bootstrap settings (keys, policies, ledger key, override flag).
 
-        When ``if_none_match`` is provided, bypasses the local ``_bootstrap_config`` cache,
-        sends ``If-None-Match`` to ``/api/sdk/bootstrap``, and returns ``None`` on HTTP 304.
+        When ``if_none_match`` is provided (including the empty string, which bypasses the
+        cache), or ``force_refresh`` is set, the local ``_bootstrap_config`` cache is
+        bypassed, ``If-None-Match`` is sent to ``/api/sdk/bootstrap``, and ``None`` is
+        returned on HTTP 304.
         """
         await self._ensure_sdk_token()
-        if if_none_match is None and isinstance(self._bootstrap_config, dict) and self._bootstrap_config.get("approval_public_keys"):
+        if (
+            if_none_match is None
+            and not force_refresh
+            and isinstance(self._bootstrap_config, dict)
+            and self._bootstrap_config.get("approval_public_keys")
+        ):
             return dict(self._bootstrap_config)
 
         headers: dict[str, str] = {}

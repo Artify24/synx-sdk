@@ -152,6 +152,11 @@ class ToolArgumentValidator:
         r"\bDELETE\s+FROM\b",
         r"\bTRUNCATE\s+(TABLE)?\b",
         r"\bALTER\s+TABLE\b",
+        r"\bINTO\s+OUTFILE\b",
+        r"\bLOAD_FILE\s*\(",
+        r"\bUNION\s+(?:ALL\s+)?SELECT\b",
+        r"\bOR\s+['\"]?1['\"]?\s*=\s*['\"]?1['\"]?",
+        r"\$\([^)]*\)",
 
         # Script / XSS injection
         r"<\s*script",
@@ -162,6 +167,29 @@ class ToolArgumentValidator:
         r"&#\d+;",
         r"\x00",
     ]
+
+    SQL_WRITE_PATTERNS = [
+        r"\bUPDATE\s+[a-zA-Z0-9_]+\s+SET\b",
+        r"\bINSERT\s+INTO\b",
+        r"\bCREATE\s+(TABLE|DATABASE|INDEX|VIEW|USER)\b",
+        r"\bGRANT\s+",
+    ]
+
+    SENSITIVE_SQL_COLUMNS = (
+        "cvv",
+        "card_no",
+        "card_number",
+        "password_hash",
+        "pin",
+        "ssn",
+        "aadhaar",
+        "pan",
+    )
+
+    AMOUNT_KEYS = ("amount", "transfer_amount", "payment_amount", "value", "price", "total")
+    ACCOUNT_ID_KEYS = ("account_id", "from_account", "to_account", "acc_id", "account")
+    RECIPIENT_KEYS = ("recipient", "upi", "upi_id", "beneficiary", "payee")
+    SQL_KEYS = ("sql", "query", "statement", "stmt")
 
     @staticmethod
     def _iter_strings(obj, prefix: str = ""):
@@ -175,9 +203,91 @@ class ToolArgumentValidator:
             for idx, item in enumerate(obj):
                 yield from ToolArgumentValidator._iter_strings(item, f"{prefix}[{idx}]")
 
+    @classmethod
+    def _strip_sql_comments(cls, text: str) -> str:
+        # Remove block/line comments directly (catches DR/**/OP -> DROP) and also return spaced form
+        collapsed = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        collapsed = re.sub(r"--[^\r\n]*", " ", collapsed)
+        return collapsed
+
+    def _validate_amount_field(self, key: str, val) -> None:
+        import math
+        if val is None or isinstance(val, bool):
+            raise PolicyViolationError(
+                f"Tool argument validation failed: Amount field '{key}' must be a positive number."
+            )
+        if isinstance(val, str):
+            raw = val.strip()
+            if not re.match(r"^[+-]?\d+(?:\.\d+)?$", raw):
+                raise PolicyViolationError(
+                    f"Tool argument validation failed: Amount field '{key}' contains non-numeric value '{raw}'."
+                )
+            num = float(raw)
+        elif isinstance(val, (int, float)):
+            num = float(val)
+        else:
+            raise PolicyViolationError(
+                f"Tool argument validation failed: Amount field '{key}' must be numeric."
+            )
+        if not math.isfinite(num) or num <= 0:
+            raise PolicyViolationError(
+                f"Tool argument validation failed: Amount field '{key}' must be positive and finite (got {num})."
+            )
+        if isinstance(val, str) and "." in val.strip() and len(val.strip().split(".", 1)[1]) > 2:
+            raise PolicyViolationError(
+                f"Tool argument validation failed: Amount field '{key}' allows at most 2 decimal places."
+            )
+        if isinstance(val, float) and round(val, 2) != val:
+            raise PolicyViolationError(
+                f"Tool argument validation failed: Amount field '{key}' allows at most 2 decimal places."
+            )
+
+    def _validate_structured_fields(self, args: dict) -> None:
+        for key, val in args.items():
+            kl = str(key).lower().strip()
+            if kl in self.AMOUNT_KEYS:
+                self._validate_amount_field(key, val)
+            elif kl in self.ACCOUNT_ID_KEYS and val is not None:
+                s = str(val).strip()
+                if not re.match(r"^[A-Za-z0-9_-]+$", s):
+                    raise PolicyViolationError(
+                        f"Tool argument validation failed: Invalid account identifier '{s}' in '{key}'."
+                    )
+            elif kl in self.RECIPIENT_KEYS and val is not None:
+                s = str(val).strip()
+                if re.search(r"['\";`]|--|/\*|\*/|\.\.[/\\]|\$\(", s):
+                    raise PolicyViolationError(
+                        f"Tool argument validation failed: Invalid recipient value in '{key}'."
+                    )
+            elif kl in self.SQL_KEYS and isinstance(val, str):
+                collapsed = self._strip_sql_comments(val)
+                spaced = re.sub(r"/\*.*?\*/", " ", val, flags=re.S)
+                spaced = re.sub(r"--[^\r\n]*", " ", spaced)
+                for candidate in (collapsed, spaced):
+                    norm = re.sub(r"\s+", " ", candidate).strip()
+                    if ";" in norm.rstrip(";"):
+                        raise PolicyViolationError(
+                            f"Tool argument validation failed: Multi-statement SQL rejected in '{key}'."
+                        )
+                    for pat in self.SQL_WRITE_PATTERNS:
+                        if re.search(pat, norm, re.IGNORECASE):
+                            raise PolicyViolationError(
+                                f"Tool argument validation failed: Write SQL verb rejected in '{key}'."
+                            )
+                    if re.search(r"\bSELECT\b", norm, re.IGNORECASE):
+                        for col in self.SENSITIVE_SQL_COLUMNS:
+                            if re.search(rf"\b{col}\b", norm, re.IGNORECASE):
+                                raise PolicyViolationError(
+                                    f"Tool argument validation failed: Access to sensitive column '{col}' is blocked by default in '{key}'."
+                                )
+            elif isinstance(val, dict):
+                self._validate_structured_fields(val)
+
     def validate_sync(self, args: dict) -> None:
         """Synchronous argument validation shared by Layer 2 runtime and WrappedToolRunner."""
         args = args or {}
+        if isinstance(args, dict):
+            self._validate_structured_fields(args)
 
         # 1. Database table identifier validation
         for table_key in ("table", "table_name", "schema", "target_table"):
@@ -206,12 +316,19 @@ class ToolArgumentValidator:
             for cand in _deobfuscate_candidates(param_val):
                 no_comments = re.sub(r"/\*.*?\*/", " ", cand, flags=re.S)
                 no_comments = re.sub(r"--[^\r\n]*", " ", no_comments)
-                normalized = html.unescape(re.sub(r"\s+", " ", no_comments)).lower()
-                for pattern in self.DANGEROUS_PATTERNS:
-                    if re.search(pattern, normalized, re.IGNORECASE):
-                        raise PolicyViolationError(
-                            f"Tool argument validation failed: Parameter '{param_name}' contains prohibited pattern: '{pattern}'."
-                        )
+                collapsed = self._strip_sql_comments(cand)
+                for variant in (no_comments, collapsed):
+                    normalized = html.unescape(re.sub(r"\s+", " ", variant)).lower()
+                    for pattern in self.DANGEROUS_PATTERNS:
+                        if re.search(pattern, normalized, re.IGNORECASE):
+                            raise PolicyViolationError(
+                                f"Tool argument validation failed: Parameter '{param_name}' contains prohibited pattern: '{pattern}'."
+                            )
+                    for pattern in self.SQL_WRITE_PATTERNS:
+                        if re.search(pattern, normalized, re.IGNORECASE):
+                            raise PolicyViolationError(
+                                f"Tool argument validation failed: Parameter '{param_name}' contains prohibited SQL write pattern."
+                            )
 
     async def validate(self, action: ProposedAction, context: ExecutionContext) -> None:
         logger.debug(f"Layer 2: Tool Argument Validator checking arguments for {action.tool_name}")

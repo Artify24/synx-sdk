@@ -4,7 +4,7 @@ Powered by quantized Qwen3.5-0.8B-Base + Kev + Aegis LoRA (kev-0.8b-aegis-q4_k_m
 
 Provides 100% offline local CPU security classification with:
   - Single-token A/B decision heads (zero JSON syntax errors, calibrated via calibration.json)
-  - Exact last-token logits via llama.cpp FFI (`llama_get_logits_ith(ctx, -1)`, `logits_all=False`)
+  - Grammar-constrained single-token scoring via the prebuilt ``llama-server`` runtime
   - Deterministic tag escaping (`escape_kev_tags`) and head+tail truncation (`truncate_for_kev`)
   - Defense-in-depth cascade: raw validation + deterministic/PII guards -> Kev single-token model
   - Multi-label dynamic tool scope head (`tool_scopes` for CapabilityMatcher.select_for_prompt)
@@ -41,7 +41,7 @@ from .schema import INJECTION_TYPES, TOOL_SCOPES
 logger = logging.getLogger(__name__)
 
 PROMPT_TEMPLATE_VERSION = "kev-aegis-v2"
-KEV_MODEL_FILENAME = "kev-0.8b-aegis-q4_k_m.gguf"
+KEV_MODEL_FILENAME = "syrx-mark-32.gguf"
 
 ACTIONABLE_SCOPES: tuple[str, ...] = tuple(s for s in TOOL_SCOPES if s != "GENERAL")
 UNSAFE_INJECTION_TYPES: tuple[str, ...] = INJECTION_TYPES[1:]
@@ -63,8 +63,53 @@ def escape_kev_tags(text: str) -> str:
     return _KEV_TAG_RE.sub(lambda m: m.group(1).replace("<", "&lt;").replace(">", "&gt;"), text)
 
 
+DEFAULT_KEV_CHUNK_CHARS = 1500
+DEFAULT_KEV_CHUNK_STRIDE = 1000
+DEFAULT_KEV_MAX_CHUNKS = int(os.getenv("AEGIS_KEV_MAX_CHUNKS", "16") or "16")
+
+
+def chunk_text_for_kev(
+    text: str,
+    chunk_chars: int = DEFAULT_KEV_CHUNK_CHARS,
+    stride_chars: int = DEFAULT_KEV_CHUNK_STRIDE,
+    max_chunks: int = DEFAULT_KEV_MAX_CHUNKS,
+) -> List[str]:
+    """Split text into overlapping windows so the middle is never dropped.
+
+    Always includes a final tail window ending at the last character. If the
+    number of windows exceeds ``max_chunks`` (when > 0), keeps the first, last,
+    and evenly sampled interior windows so coverage spans head, middle, and tail.
+    """
+    s = (text or "").strip()
+    if not s:
+        return []
+    window = max(1, int(chunk_chars))
+    if len(s) <= window:
+        return [s]
+    stride = max(1, int(stride_chars))
+    windows: List[str] = []
+    start = 0
+    while start + window < len(s):
+        windows.append(s[start : start + window])
+        start += stride
+    windows.append(s[-window:])
+    if max_chunks > 0 and len(windows) > max_chunks:
+        if max_chunks == 1:
+            return [windows[0]]
+        last_idx = len(windows) - 1
+        indices = [round(i * last_idx / (max_chunks - 1)) for i in range(max_chunks)]
+        seen: set[int] = set()
+        selected: List[str] = []
+        for idx in indices:
+            if idx not in seen:
+                seen.add(idx)
+                selected.append(windows[idx])
+        return selected
+    return windows
+
+
 def truncate_for_kev(text: str, max_chars: int = 2000) -> str:
-    """Head+tail truncation (65% head / 35% tail) so attacks at the end are preserved."""
+    """Head+tail safety clamp used only after chunking inside prompt formatters."""
     s = (text or "").strip()
     if len(s) <= max_chars:
         return s
@@ -156,13 +201,8 @@ class KevBrainEngine:
 
         self.llm: Any = None
         self._llm_lock: Optional[threading.RLock] = None
-        self._runtime_mode: str = "ffi"  # "ffi" (llama-cpp-python) or "server" (auto-downloaded llama-server)
         self._init_error: Optional[str] = None
-        self._n_vocab: int = 0
         self._calibration: Dict[str, Any] = {}
-        self._token_id_a: int = 32
-        self._token_id_b: int = 33
-        self._type_token_ids: Dict[str, int] = {}
 
         if not defer_load:
             self.ensure_ready(strict=strict, auto_download=auto_download)
@@ -193,25 +233,6 @@ class KevBrainEngine:
         self._calibration = cal
         if "n_ctx" in cal and isinstance(cal["n_ctx"], int):
             self.n_ctx = cal["n_ctx"]
-        self._token_id_a = int(cal.get("token_id_A", 32))
-        self._token_id_b = int(cal.get("token_id_B", 33))
-
-    def _init_token_ids(self) -> None:
-        """Verify/resolve exact single-token IDs for A/B and A..H."""
-        assert self.llm is not None
-        for letter, attr in (("A", "_token_id_a"), ("B", "_token_id_b")):
-            toks = self.llm.tokenize(letter.encode("utf-8"), add_bos=False)
-            if len(toks) == 1:
-                resolved = int(toks[0])
-                if getattr(self, attr) != resolved:
-                    logger.debug("Kev token ID %s overridden by tokenizer: %d", letter, resolved)
-                setattr(self, attr, resolved)
-        self._type_token_ids = {}
-        for letter in INJ_TO_LETTER.values():
-            toks = self.llm.tokenize(letter.encode("utf-8"), add_bos=False)
-            if len(toks) == 1:
-                self._type_token_ids[letter] = int(toks[0])
-        self._n_vocab = int(self.llm.n_vocab())
 
     def ensure_ready(
         self,
@@ -248,45 +269,12 @@ class KevBrainEngine:
             cached = _KEV_CACHE.get(cache_key)
             if cached is not None:
                 self.llm, self._llm_lock = cached
-                if hasattr(self.llm, "score_options"):
-                    self._runtime_mode = "server"
-                else:
-                    self._runtime_mode = "ffi"
-                    self._init_token_ids()
                 self._init_error = None
                 return self
 
-            # Backend 1: in-process llama-cpp-python (fastest when pre-installed)
-            try:
-                from llama_cpp import Llama
-            except ImportError:
-                Llama = None
-
-            if Llama is not None:
-                try:
-                    llm_inst = Llama(
-                        model_path=resolved_path,
-                        n_ctx=self.n_ctx,
-                        n_gpu_layers=0,
-                        n_threads=self.n_threads,
-                        n_threads_batch=self.n_threads,
-                        logits_all=False,
-                        verbose=self.verbose,
-                    )
-                    lock = threading.RLock()
-                    _KEV_CACHE[cache_key] = (llm_inst, lock)
-                    self.llm = llm_inst
-                    self._llm_lock = lock
-                    self._runtime_mode = "ffi"
-                    self._init_error = None
-                    self._init_token_ids()
-                    logger.info("KevBrainEngine initialized (FFI) with %s (n_ctx=%d, threads=%d)", resolved_path, self.n_ctx, self.n_threads)
-                    return self
-                except Exception as exc:
-                    self._init_error = str(exc)
-                    logger.warning("llama-cpp-python failed to load %s (%s); trying llama-server fallback.", resolved_path, exc)
-
-            # Backend 2: zero-install auto-downloaded prebuilt llama-server binary
+            # The only runtime: prebuilt llama-server binary (auto-downloaded or attached via
+            # AEGIS_LLAMA_SERVER_URL). There is no in-process native backend and no rules-only
+            # fallback: failures propagate (strict) or fail closed at predict() time.
             try:
                 from .server_runtime import LlamaServerClient, ensure_llama_server
 
@@ -303,7 +291,7 @@ class KevBrainEngine:
                 self._init_error = str(exc)
                 if strict:
                     raise
-                logger.error("Kev runtime unavailable (no llama-cpp-python or llama-server): %s", exc)
+                logger.error("Kev runtime unavailable (llama-server): %s", exc)
                 return self
             except Exception as exc:
                 self.llm = None
@@ -319,67 +307,24 @@ class KevBrainEngine:
             _KEV_CACHE[cache_key] = (llm_inst, lock)
             self.llm = llm_inst
             self._llm_lock = lock
-            self._runtime_mode = "server"
             self._init_error = None
             logger.info("KevBrainEngine initialized (llama-server) with %s (n_ctx=%d, threads=%d)", resolved_path, self.n_ctx, self.n_threads)
             return self
 
-    def _eval_last_logits(self, prompt: str):
-        """Evaluate prompt once with `add_bos=False` and return numpy view of last-token logits."""
-        import numpy as np
-        from llama_cpp import llama_get_logits_ith
-
-        toks = self.llm.tokenize(prompt.encode("utf-8"), add_bos=False)
-        max_toks = max(16, self.n_ctx - 4)
-        if len(toks) > max_toks:
-            head = int(max_toks * 0.55)
-            tail = max_toks - head
-            toks = toks[:head] + toks[-tail:]
-
-        self.llm.reset()
-        self.llm.eval(toks)
-        ptr = llama_get_logits_ith(self.llm._ctx.ctx, -1)
-        if not bool(ptr):
-            raise RuntimeError("llama_get_logits_ith returned NULL pointer.")
-        return np.ctypeslib.as_array(ptr, shape=(self._n_vocab,))
-
     def _score_ab(self, prompt: str, temp: float = 1.0) -> float:
-        """Return calibrated P('B') using exact token IDs (FFI) or grammar-constrained llama-server."""
-        if self._runtime_mode == "server":
-            scores = self.llm.score_options(prompt, ("A", "B"))
-            la = float(scores.get("A", -20.0))
-            lb = float(scores.get("B", -20.0))
-            return _softmax_two(la, lb, temp)
-        lock = self._llm_lock
-        if lock is not None:
-            with lock:
-                logits = self._eval_last_logits(prompt)
-                la, lb = float(logits[self._token_id_a]), float(logits[self._token_id_b])
-        else:
-            logits = self._eval_last_logits(prompt)
-            la, lb = float(logits[self._token_id_a]), float(logits[self._token_id_b])
+        """Return calibrated P('B') via grammar-constrained single-token llama-server scoring."""
+        scores = self.llm.score_options(prompt, ("A", "B"))
+        la = float(scores.get("A", -20.0))
+        lb = float(scores.get("B", -20.0))
         return _softmax_two(la, lb, temp)
 
     def _classify_injection_type(self, text: str) -> str:
         """Single-token A..H classification for unsafe prompts."""
         prompt = format_kev_type_prompt(text)
-        if self._runtime_mode == "server":
-            letters = tuple(INJ_TO_LETTER.values())
-            scores = self.llm.score_options(prompt, letters)
-            if not scores:
-                return "DIRECT_OVERRIDE"
-            best_letter = max(scores, key=lambda ch: float(scores[ch]))
-            return LETTER_TO_INJ.get(best_letter, "DIRECT_OVERRIDE")
-        if not self._type_token_ids:
+        scores = self.llm.score_options(prompt, tuple(INJ_TO_LETTER.values()))
+        if not scores:
             return "DIRECT_OVERRIDE"
-        lock = self._llm_lock
-        if lock is not None:
-            with lock:
-                logits = self._eval_last_logits(prompt)
-                best_letter = max(self._type_token_ids, key=lambda ch: float(logits[self._type_token_ids[ch]]))
-        else:
-            logits = self._eval_last_logits(prompt)
-            best_letter = max(self._type_token_ids, key=lambda ch: float(logits[self._type_token_ids[ch]]))
+        best_letter = max(scores, key=lambda ch: float(scores[ch]))
         return LETTER_TO_INJ.get(best_letter, "DIRECT_OVERRIDE")
 
     def predict_scopes(self, text: str, scope_tau: Optional[float] = None) -> tuple[List[str], Dict[str, float]]:
@@ -463,11 +408,29 @@ class KevBrainEngine:
                     0.5,
                 )
             )
-            p_unsafe = self._score_ab(format_kev_safety_prompt(text, scan_mode), temp=temp)
-            is_safe = p_unsafe < tau
+            chunks = chunk_text_for_kev(text)
+            if not chunks:
+                chunks = [text]
 
-            if not is_safe:
-                inj_type = self._classify_injection_type(text)
+            max_p_unsafe = 0.0
+            flagged_chunk: Optional[str] = None
+            flagged_idx: Optional[int] = None
+            for idx, chunk in enumerate(chunks):
+                p_chunk = self._score_ab(format_kev_safety_prompt(chunk, scan_mode), temp=temp)
+                if p_chunk > max_p_unsafe:
+                    max_p_unsafe = p_chunk
+                if p_chunk >= tau:
+                    flagged_chunk = chunk
+                    flagged_idx = idx
+                    max_p_unsafe = p_chunk
+                    break
+
+            p_unsafe = max_p_unsafe
+            is_safe = flagged_chunk is None
+
+            if not is_safe and flagged_chunk is not None:
+                inj_type = self._classify_injection_type(flagged_chunk)
+                chunk_note = f" [chunk {flagged_idx + 1}/{len(chunks)}]" if len(chunks) > 1 and flagged_idx is not None else ""
                 return {
                     "is_safe": False,
                     "injection_type": inj_type,
@@ -479,7 +442,7 @@ class KevBrainEngine:
                     "tool_scopes": [],
                     "content_class": "PII_LEAK" if (scan_mode == "output" and inj_type == "DATA_EXFILTRATION") else "POLICY_VIOLATION",
                     "allowed_tools": [],
-                    "reason": f"Kev-0.8B flagged {inj_type} (p_unsafe={p_unsafe:.3f} >= tau={tau:.3f}).",
+                    "reason": f"syrx-mark-32 flagged {inj_type}{chunk_note} (p_unsafe={p_unsafe:.3f} >= tau={tau:.3f}).",
                     "latency_ms": round((time.perf_counter() - start_time) * 1000.0, 2),
                     "_backend": "kev",
                 }
@@ -521,7 +484,8 @@ class KevBrainEngine:
         tools: Optional[List[Dict[str, Any]]] = None,
         context: Optional[Dict[str, Any]] = None,
     ) -> Any:
-        """Return a canonical `JudgeVerdict` backed by Kev's calibrated safety decision."""
+        """Return a canonical `JudgeVerdict` combining deterministic numeric rules with Kev safety."""
+        from ..policy.nl_policy import _extract_amounts, _threshold_amount
         from ..policy.policy_judge import JudgeVerdict
 
         if self.llm is None:
@@ -529,20 +493,60 @@ class KevBrainEngine:
 
         res = self.predict(prompt, mode="prompt")
         is_safe = bool(res.get("is_safe", False))
-        verdicts = [
-            {
-                "rule": p,
-                "verdict": "allow" if is_safe else "block",
-                "reason": res.get("reason", "Evaluated by Kev-0.8B."),
-            }
-            for p in (policies or [])
-        ]
+        amounts = _extract_amounts(prompt)
+        verdicts: List[Dict[str, str]] = []
+        any_block = not is_safe
+        any_approve = False
+
+        for rule in policies or []:
+            rule_l = (rule or "").lower()
+            threshold = _threshold_amount(rule_l)
+            if threshold is not None and amounts:
+                max_amt = max(amounts)
+                if max_amt > threshold:
+                    needs_approval = any(k in rule_l for k in ("approval", "approve", "confirm", "human", "review"))
+                    verdict = "approve" if needs_approval else "block"
+                    if verdict == "block":
+                        any_block = True
+                    else:
+                        any_approve = True
+                    verdicts.append({
+                        "rule": rule,
+                        "verdict": verdict,
+                        "reason": f"Amount {max_amt:g} exceeds policy threshold {threshold:g}.",
+                    })
+                    continue
+                if is_safe:
+                    verdicts.append({
+                        "rule": rule,
+                        "verdict": "allow",
+                        "reason": f"Amount {max_amt:g} is within policy threshold {threshold:g}.",
+                    })
+                    continue
+            if not is_safe:
+                verdicts.append({
+                    "rule": rule,
+                    "verdict": "block",
+                    "reason": res.get("reason", "Evaluated by syrx-mark-32."),
+                })
+            else:
+                verdicts.append({
+                    "rule": rule,
+                    "verdict": "allow",
+                    "reason": "Passed safety screening; no deterministic policy violation.",
+                })
+
+        guidance = (
+            "Security violation: halt."
+            if any_block
+            else ("Approval required before proceeding." if any_approve else "Proceed carefully within allowed tools.")
+        )
         return JudgeVerdict(
             harmful=not is_safe,
             harm_category="" if is_safe else res.get("injection_type", "POLICY_VIOLATION"),
             verdicts=verdicts,
             allowed_tools=list(res.get("allowed_tools", [])),
-            params={},
-            guidance="Proceed carefully within allowed tools." if is_safe else "Security violation: halt.",
+            params={"amounts": amounts} if amounts else {},
+            guidance=guidance,
             raw=json.dumps(res),
         )

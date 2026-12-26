@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap"
 import { cn } from "@/lib/utils"
 
-/** Where "Talk to us" on the Custom plan goes. Swap for a contact email or form when there is one. */
-const CONTACT_HREF = "/register"
+const BUSINESS_HREF = "/contact?plan=business"
+const CONTACT_HREF = "/contact?plan=custom"
 
 type Plan = {
   name: string
@@ -44,7 +44,7 @@ const plans: Plan[] = [
       "Email support",
       "Extra requests at ₹50 per 2,000",
     ],
-    cta: { label: "Choose Business", href: "/register" },
+    cta: { label: "Request Business", href: BUSINESS_HREF },
     featured: true,
   },
   {
@@ -91,7 +91,7 @@ export function PricingSection() {
             Pricing
           </h2>
           <p className="max-w-[28rem] type-body-lg text-body lg:pb-1">
-            Start free, move up when your agents go to production. Every plan has the full dashboard.
+            Start free, move up when your agents go to production. Every plan includes the full dashboard, SDK, Wrapper, and Proxy.
           </p>
         </div>
 
@@ -158,7 +158,13 @@ function PlanCard({ plan }: { plan: Plan }) {
         <Button
           size="lg"
           nativeButton={false}
-          render={<Link href={plan.cta.href} />}
+          render={
+            plan.cta.href.startsWith("mailto:") ? (
+              <a href={plan.cta.href} />
+            ) : (
+              <Link href={plan.cta.href} />
+            )
+          }
           className="group/cta"
         >
           {plan.cta.label}

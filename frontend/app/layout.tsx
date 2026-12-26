@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s · Syrx",
   },
   description:
-    "Syrx checks each tool call your AI agent makes before it runs. Routine calls pass, risky ones wait for a person, and every decision comes back signed.",
+    "Syrx checks each tool call your AI agent makes before it runs — via the Python SDK, drop-in Wrapper, or OpenAI-compatible Proxy. Routine calls pass, risky ones wait for a person, and every decision comes back signed.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Syrx: tool-call security for AI agents",
     description:
-      "Screen prompts on a local model, write rules in plain English, and get an Ed25519-signed receipt for every approval.",
+      "Protect AI agents via SDK, Wrapper, or Proxy. Dynamic tool minimization, local injection screening, and Ed25519-signed approval receipts.",
     type: "website",
     images: [{ url: "/syrx-logo.png", width: 1392, height: 454, alt: "SYRX" }],
   },

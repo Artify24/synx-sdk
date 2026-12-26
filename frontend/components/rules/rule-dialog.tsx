@@ -72,7 +72,14 @@ export function RuleDialog({
         {
           onSuccess: () => {
             onOpenChange(false)
-            toast.add({ type: "success", title: "Rule saved", description: "Agents pick up the new wording the next time they start." })
+            toast.add({ type: "success", title: "Rule saved", description: "Running agents pick this up automatically within ~20 seconds." })
+          },
+          onError: (err) => {
+            toast.add({
+              type: "error",
+              title: "Couldn’t save rule",
+              description: errorMessage(err),
+            })
           },
         }
       )
@@ -83,7 +90,14 @@ export function RuleDialog({
       {
         onSuccess: () => {
           onOpenChange(false)
-          toast.add({ type: "success", title: "Rule added", description: "Agents pick it up the next time they start." })
+          toast.add({ type: "success", title: "Rule added", description: "Running agents pick this up automatically within ~20 seconds." })
+        },
+        onError: (err) => {
+          toast.add({
+            type: "error",
+            title: "Couldn’t add rule",
+            description: errorMessage(err),
+          })
         },
       }
     )

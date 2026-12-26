@@ -16,8 +16,8 @@ const steps = [
     body: "A local model looks for injection and jailbreaks, including Base64, hex and ROT13 tricks.",
   },
   {
-    title: "Narrow the tools",
-    body: "Each request gets only the tools it needs. A call to anything else is refused.",
+    title: "Narrow the tools dynamically",
+    body: "Dynamic tooling exposes only the tools a request needs, intersecting allowed_tools and capping calls per run.",
   },
   {
     title: "Check the arguments",

@@ -225,7 +225,14 @@ class RuntimeKernel:
                     raise RuntimeError(
                         "Production environment requires a durable checkpointer/state_backend; MemorySaver is dev-only."
                     )
-                self.memory = MemorySaver()
+                # Live policy snapshots pin NaturalLanguagePolicy objects into
+                # layer1_context (policy_snapshot_policies) so PolicyHook sees dashboard
+                # edits without a restart. msgpack cannot encode those objects, so enable
+                # the serializer's pickle fallback; otherwise checkpointing an in-flight
+                # run raises "Type is not msgpack serializable".
+                from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+                self.memory = MemorySaver(serde=JsonPlusSerializer(pickle_fallback=True))
 
             # 3. Build the Agent Graph
             self.graph = build_agent_graph(
@@ -968,6 +975,14 @@ class RuntimeKernel:
 
                     # Serialize Layer1 context + governance state into LangGraph inputs
                     thread_config = {"configurable": {"thread_id": graph_thread_id}}
+
+                    # Pin the live policy snapshot for this run: Aegis sets
+                    # metadata["policy_snapshot_policies"] / metadata["policy_hash"] on every
+                    # run, and PolicyHook._resolve_policies(state) reads them from
+                    # layer1_context so dashboard edits/deletes/toggles apply without a restart.
+                    snapshot_policies = (context.metadata or {}).get("policy_snapshot_policies")
+                    snapshot_policy_hash = (context.metadata or {}).get("policy_hash")
+
                     l1_dict = {}
                     if hasattr(context, "layer1"):
                         mb_res = context.layer1.microbrain_result or {}
@@ -991,12 +1006,26 @@ class RuntimeKernel:
                             "content_class": mb_res.get("content_class"),
                             "original_prompt": context.request.prompt,
                             "session_id": session_key,
+                            "policy_snapshot_policies": list(snapshot_policies) if snapshot_policies else None,
+                            "policy_hash": snapshot_policy_hash,
                         }
+                    else:
+                        l1_dict["policy_snapshot_policies"] = list(snapshot_policies) if snapshot_policies else None
+                        l1_dict["policy_hash"] = snapshot_policy_hash
 
                     ifc_obj = context.state.get("ifc")
                     ifc_taints = dict(context.state.get("ifc_taints") or {})
                     if ifc_obj is not None and hasattr(ifc_obj, "_taints"):
                         ifc_taints.update({k: getattr(v, "value", str(v)) for k, v in ifc_obj._taints.items()})
+
+                    # Prefer the live snapshot's NL policy rules over the stale startup list.
+                    effective_policy_rules = list(self._policy_rules)
+                    if snapshot_policies:
+                        snapshot_rules: list[str] = []
+                        for p in snapshot_policies:
+                            if hasattr(p, "rules") and p.rules:
+                                snapshot_rules.extend(str(r) for r in p.rules if str(r).strip())
+                        effective_policy_rules = snapshot_rules
 
                     turn_marker_id = f"aegis_turn_{context.execution_id}"
                     inputs = {
@@ -1010,7 +1039,7 @@ class RuntimeKernel:
                         "aegis_mode": aegis_mode,
                         "hitl_mode": hitl_mode,
                         "execution_id": context.execution_id,
-                        "policy_rules": list(self._policy_rules),
+                        "policy_rules": effective_policy_rules,
                         "monitoring_alerts": list(context.state.get("monitoring_alerts", [])),
                         "planner_tool_schema_retries": 0,
                     }

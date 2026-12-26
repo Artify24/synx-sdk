@@ -13,15 +13,21 @@ import { cn } from "@/lib/utils"
 interface DocSection {
   id: string
   title: string
-  category: "getting-started" | "governance" | "providers" | "scaling"
+  category: "getting-started" | "proxy" | "governance" | "providers" | "scaling"
   description: string
   badge?: string
   content: React.ReactNode
 }
 
+const PROXY_BASE_URL = (
+  process.env.NEXT_PUBLIC_PROXY_URL ||
+  "https://syrx-proxy.austriaeast.cloudapp.azure.com"
+).replace(/\/$/, "")
+
 const CATEGORIES = [
   { value: "all", label: "All" },
-  { value: "getting-started", label: "Getting started" },
+  { value: "getting-started", label: "SDK & Wrapper" },
+  { value: "proxy", label: "Proxy" },
   { value: "governance", label: "HITL & outcomes" },
   { value: "providers", label: "Providers" },
   { value: "scaling", label: "Scaling & auth" },
@@ -392,6 +398,176 @@ agent = (
             <p className="mt-1 type-small text-muted-ink">
               HttpOnly cookies + CSRF protection, single-use WebSocket tickets, TOTP MFA, and
               domain-scoped OIDC PKCE SSO.
+            </p>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "wrapper",
+    title: "Wrapper mode (existing Python agents)",
+    category: "getting-started",
+    badge: "Wrapper",
+    description:
+      "Wrap an existing LLM client or tool loop with Syrx security without rewriting your agent.",
+    content: (
+      <div className="flex flex-col gap-5">
+        <p className="type-body text-body">
+          If you already have a Python agent loop using OpenAI, Groq, Anthropic, or LangGraph,
+          use <code className="type-mono text-ink">protect(...)</code> to wrap your guard around
+          existing calls. Syrx still screens prompts, narrows allowed tools dynamically, validates
+          arguments, and sanitizes tool outputs before your model sees them.
+        </p>
+        <CodePanel
+          title="wrapper.py"
+          mono
+          copyLabel="Copy wrapper code"
+          code={`from openai import OpenAI
+from aegis import Aegis, protect
+
+client = OpenAI()
+guard = Aegis(name="support-wrapper", mode="enforce")
+protect(guard)
+
+# Keep your existing orchestration loop and tool functions.
+# Syrx enforces Layer 1 screening, dynamic tool minimization,
+# and Layer 5 output sanitization around every call.`}
+        />
+      </div>
+    ),
+  },
+  {
+    id: "proxy-quickstart",
+    title: "Syrx Proxy (OpenAI-compatible)",
+    category: "proxy",
+    badge: "Any language",
+    description:
+      "Point any OpenAI SDK or HTTP client at the hosted Syrx Proxy to govern TypeScript, Go, Rust, or Python apps.",
+    content: (
+      <div className="flex flex-col gap-5">
+        <p className="type-body text-body">
+          The Syrx Proxy exposes an OpenAI-compatible{" "}
+          <code className="type-mono text-ink">POST /v1/chat/completions</code> endpoint at{" "}
+          <code className="type-mono text-ink">{PROXY_BASE_URL}</code>. Swap your base URL and
+          include your project key in <code className="type-mono text-ink">X-Aegis-Key</code>.
+        </p>
+
+        <CodePanel
+          title="cURL"
+          prompt
+          copyLabel="Copy cURL command"
+          code={`curl -X POST ${PROXY_BASE_URL}/v1/chat/completions \\
+  -H "Authorization: Bearer $OPENAI_API_KEY" \\
+  -H "X-Aegis-Key: $AEGIS_API_KEY" \\
+  -H "X-Aegis-Provider: openai" \\
+  -H "X-Aegis-Mode: enforce" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Hello"}]}'`}
+        />
+
+        <CodePanel
+          title="client.py (OpenAI SDK)"
+          mono
+          copyLabel="Copy Python proxy snippet"
+          code={`import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["OPENAI_API_KEY"],
+    base_url="${PROXY_BASE_URL}/v1",
+    default_headers={
+        "X-Aegis-Key": os.environ["AEGIS_API_KEY"],
+        "X-Aegis-Provider": "openai",  # openai | groq | nvidia | ollama | anthropic
+        "X-Aegis-Mode": "enforce",     # or "monitor" for shadow rollouts
+    },
+)
+
+res = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Check invoice INV-8841"}],
+)`}
+        />
+
+        <CodePanel
+          title="client.ts (Node / TypeScript)"
+          mono
+          copyLabel="Copy TypeScript proxy snippet"
+          code={`import OpenAI from "openai"
+
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "${PROXY_BASE_URL}/v1",
+  defaultHeaders: {
+    "X-Aegis-Key": process.env.AEGIS_API_KEY!,
+    "X-Aegis-Provider": "openai",
+    "X-Aegis-Mode": "enforce",
+  },
+})
+
+const res = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Check invoice INV-8841" }],
+})`}
+        />
+      </div>
+    ),
+  },
+  {
+    id: "proxy-headers",
+    title: "Proxy headers, monitor mode & parked HITL",
+    category: "proxy",
+    badge: "Reference",
+    description:
+      "Routing headers, shadow-mode response headers, and endpoints for parked approval tickets.",
+    content: (
+      <div className="flex flex-col gap-5">
+        <div className="overflow-x-auto rounded-[12px] ring-1 ring-hairline">
+          <table className="w-full text-left type-small">
+            <thead className="border-b border-hairline bg-surface-2 text-ink">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">Header</th>
+                <th className="px-4 py-2.5 font-medium">Required</th>
+                <th className="px-4 py-2.5 font-medium">Purpose</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hairline text-body">
+              {[
+                ["X-Aegis-Key", "Yes", "Your Syrx project API key (hashed in cache)."],
+                ["Authorization", "Yes", "Bearer token for your upstream LLM provider."],
+                ["X-Aegis-Provider", "No", "openai, groq, nvidia, ollama, or anthropic."],
+                ["X-Aegis-Upstream-Url", "No", "Custom HTTPS upstream URL (SSRF-validated)."],
+                ["X-Aegis-Mode", "No", "enforce (default) or monitor (shadow alerts)."],
+                ["X-Aegis-Agent-Id", "No", "Explicit agent ID for per-agent policies & metrics."],
+                ["X-Aegis-Swarm-Id", "No", "Shared swarm ID for cross-agent IFC taint tracking."],
+                ["X-Aegis-Approval-Receipt", "No", "Signed Ed25519 approval receipt JSON to resume a held call."],
+              ].map(([name, req, desc]) => (
+                <tr key={name}>
+                  <td className="px-4 py-2.5 type-mono text-ink whitespace-nowrap">{name}</td>
+                  <td className="px-4 py-2.5 text-muted-ink">{req}</td>
+                  <td className="px-4 py-2.5">{desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-[12px] bg-surface-2 p-4 ring-1 ring-hairline">
+            <h4 className="type-small font-semibold text-ink">Monitor (shadow) response headers</h4>
+            <p className="mt-1 type-small text-muted-ink">
+              When <code className="type-mono text-ink">X-Aegis-Mode: monitor</code> is set,
+              requests pass through while returning{" "}
+              <code className="type-mono text-ink">x-aegis-shadow-alerts</code> and{" "}
+              <code className="type-mono text-ink">x-aegis-shadow-alert-summary</code>.
+            </p>
+          </div>
+          <div className="rounded-[12px] bg-surface-2 p-4 ring-1 ring-hairline">
+            <h4 className="type-small font-semibold text-ink">Parked HITL endpoints</h4>
+            <p className="mt-1 type-small text-muted-ink">
+              Check or cancel held executions via{" "}
+              <code className="type-mono text-ink">GET /v1/aegis/parked/{"{id}"}</code> and{" "}
+              <code className="type-mono text-ink">DELETE /v1/aegis/parked/{"{id}"}</code>.
             </p>
           </div>
         </div>

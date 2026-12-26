@@ -20,15 +20,16 @@ MAX_REQUEST_BODY_BYTES = int(os.getenv("AEGIS_MAX_REQUEST_BODY_BYTES", str(2 * 1
 
 
 def get_sdk_rate_limit_key(request: Request) -> str:
-    """Rate-limit key scoped by SDK bearer credential / project header, falling back to IP."""
+    """Rate-limit key scoped by SDK bearer credential, falling back to client IP.
+
+    Unauthenticated headers like X-Project-ID are intentionally ignored so callers
+    cannot rotate them to bypass rate limiting.
+    """
     auth = request.headers.get("Authorization") or ""
     if auth.startswith("Bearer "):
         token = auth.split(" ", 1)[1].strip()
         if token:
             return "sdk:" + hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
-    proj = request.headers.get("X-Project-ID")
-    if proj:
-        return f"proj:{proj.strip()}"
     return get_remote_address(request)
 
 

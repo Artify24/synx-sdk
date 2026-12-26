@@ -144,24 +144,29 @@ def _download_llama_server(platform_key: str, exe_name: str, cache_dir: Path) ->
             asset: Optional[dict[str, Any]] = None
             chosen_tag = ""
             lookup_errors: list[str] = []
-            for url in (_GITHUB_API_LATEST, _GITHUB_API_TAG.format(tag=_FALLBACK_LLAMA_TAG)):
-                try:
-                    resp = client.get(url)
-                    if resp.status_code != 200:
-                        lookup_errors.append(f"{url} -> HTTP {resp.status_code}")
-                        continue
-                    rel = resp.json()
-                    candidate = _select_asset(rel.get("assets", []), platform_key)
-                    if candidate is not None:
-                        asset = candidate
-                        chosen_tag = str(rel.get("tag_name") or _FALLBACK_LLAMA_TAG)
-                        break
-                    lookup_errors.append(f"{url} -> no matching asset")
-                except Exception as exc:
-                    lookup_errors.append(f"{url} -> {exc}")
-                    logger.debug("Release metadata lookup failed for %s: %s", url, exc)
 
-            # Direct release URL fallback bypasses GitHub API 60 req/hr rate limits completely.
+            # Default: try the direct pinned release URL first. It bypasses the GitHub
+            # API 60 req/hr rate limits completely. Only query the API when the user
+            # explicitly opts into AEGIS_LLAMA_TAG=latest.
+            if os.getenv("AEGIS_LLAMA_TAG", "").strip().lower() == "latest":
+                for url in (_GITHUB_API_LATEST, _GITHUB_API_TAG.format(tag=_FALLBACK_LLAMA_TAG)):
+                    try:
+                        resp = client.get(url)
+                        if resp.status_code != 200:
+                            lookup_errors.append(f"{url} -> HTTP {resp.status_code}")
+                            continue
+                        rel = resp.json()
+                        candidate = _select_asset(rel.get("assets", []), platform_key)
+                        if candidate is not None:
+                            asset = candidate
+                            chosen_tag = str(rel.get("tag_name") or _FALLBACK_LLAMA_TAG)
+                            break
+                        lookup_errors.append(f"{url} -> no matching asset")
+                    except Exception as exc:
+                        lookup_errors.append(f"{url} -> {exc}")
+                        logger.debug("Release metadata lookup failed for %s: %s", url, exc)
+
+            # Direct pinned release URL (default path, or fallback when the API lookup failed).
             if asset is None and platform_key in _DIRECT_ARCHIVE_PATTERNS:
                 direct_name = f"llama-{_FALLBACK_LLAMA_TAG}-{_DIRECT_ARCHIVE_PATTERNS[platform_key]}"
                 asset = {
@@ -227,7 +232,15 @@ def _download_llama_server(platform_key: str, exe_name: str, cache_dir: Path) ->
 
 
 def ensure_llama_server(*, download: Optional[bool] = None) -> str:
-    """Resolve or download a usable ``llama-server`` executable path."""
+    """Resolve or download a usable ``llama-server`` executable path.
+
+    In attach mode (``AEGIS_LLAMA_SERVER_URL`` set, e.g. ``http://127.0.0.1:8089``),
+    the URL is returned as-is and no binary is resolved, spawned, or downloaded.
+    """
+    attach_url = os.getenv("AEGIS_LLAMA_SERVER_URL", "").strip()
+    if attach_url:
+        return attach_url
+
     env_path = os.getenv("AEGIS_LLAMA_SERVER_PATH")
     if env_path:
         p = Path(env_path).expanduser()
@@ -293,41 +306,52 @@ class LlamaServerClient:
     ) -> None:
         self._server_bin = server_bin
         self._model_path = model_path
-        self._port = _pick_free_port()
-        self._base_url = f"http://127.0.0.1:{self._port}"
         self._lock = threading.Lock()
         self._proc: Optional[subprocess.Popen[bytes]] = None
+
+        # Attach mode: connect to an already-running llama-server (e.g. AEGIS_LLAMA_SERVER_URL)
+        # instead of spawning a subprocess we own and must kill at exit.
+        attach_url = os.getenv("AEGIS_LLAMA_SERVER_URL", "").strip()
+        self._attached = bool(attach_url)
+        if self._attached:
+            self._base_url = attach_url.rstrip("/")
+            self._port = 0
+        else:
+            self._port = _pick_free_port()
+            self._base_url = f"http://127.0.0.1:{self._port}"
+
         self._http = httpx.Client(base_url=self._base_url, timeout=60.0)
 
-        cmd = [
-            server_bin,
-            "-m",
-            model_path,
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(self._port),
-            "-c",
-            str(n_ctx),
-            "-t",
-            str(n_threads),
-        ]
-        # Keep stderr enabled (stdout is DEVNULL when not verbose) so early exit errors are always visible.
+        if not self._attached:
+            cmd = [
+                server_bin,
+                "-m",
+                model_path,
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(self._port),
+                "-c",
+                str(n_ctx),
+                "-t",
+                str(n_threads),
+            ]
+            # Keep stderr enabled (stdout is DEVNULL when not verbose) so early exit errors are always visible.
 
-        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
-        stdout_target = None if verbose else subprocess.DEVNULL
-        stderr_target = None if verbose else subprocess.PIPE
+            creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+            stdout_target = None if verbose else subprocess.DEVNULL
+            stderr_target = None if verbose else subprocess.PIPE
 
-        proc_env = _build_server_env(server_bin)
+            proc_env = _build_server_env(server_bin)
 
-        self._proc = subprocess.Popen(
-            cmd,
-            stdout=stdout_target,
-            stderr=stderr_target,
-            env=proc_env,
-            creationflags=creationflags,
-        )
-        atexit.register(self.close)
+            self._proc = subprocess.Popen(
+                cmd,
+                stdout=stdout_target,
+                stderr=stderr_target,
+                env=proc_env,
+                creationflags=creationflags,
+            )
+            atexit.register(self.close)
         self._wait_ready()
 
     def _wait_ready(self) -> None:
@@ -340,8 +364,16 @@ class LlamaServerClient:
                         stderr_tail = self._proc.stderr.read().decode("utf-8", errors="replace")[-500:]
                     except Exception:
                         pass
+                hint = ""
+                lowered = stderr_tail.lower()
+                if "glibc" in lowered or "shared libraries" in lowered or "not found" in lowered:
+                    hint = (
+                        " The prebuilt binary is incompatible with this system's libraries. "
+                        "Set AEGIS_LLAMA_SERVER_PATH=/path/to/llama-server or "
+                        "AEGIS_LLAMA_SERVER_URL=http://host:port."
+                    )
                 raise BrainError(
-                    f"llama-server exited early (code {self._proc.returncode}): {stderr_tail}"
+                    f"llama-server exited early (code {self._proc.returncode}): {stderr_tail}{hint}"
                 )
             try:
                 resp = self._http.get("/health")

@@ -153,6 +153,15 @@ ALLOWED_ORIGINS = list(dict.fromkeys([
 app.add_middleware(MaxBodySizeMiddleware)
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(CSRFMiddleware, allowed_origins=ALLOWED_ORIGINS)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { MenuIcon, XIcon } from "lucide-react"
 
-import { GitHubIcon, REPO_URL, Wordmark } from "@/components/brand"
+import { GitHubIcon, LINKEDIN_URL, LinkedInIcon, REPO_URL, Wordmark } from "@/components/brand"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,9 +20,9 @@ import { cn } from "@/lib/utils"
 
 const links = [
   { href: "#decide", label: "How it decides" },
-  { href: "#rules", label: "Rules" },
-  { href: "#receipts", label: "Receipts" },
-  { href: "#quickstart", label: "Quickstart" },
+  { href: "#demo", label: "Demo" },
+  { href: "#evaluation", label: "Benchmarks" },
+  { href: "#quickstart", label: "Integrate" },
   { href: "#pricing", label: "Pricing" },
 ]
 
@@ -82,6 +82,22 @@ export function SiteNav() {
         </ul>
 
         <div className="ml-auto flex items-center gap-1.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden text-muted-ink hover:text-ink sm:inline-flex"
+            nativeButton={false}
+            render={
+              <a
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Syrx on LinkedIn"
+              />
+            }
+          >
+            <LinkedInIcon />
+          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -167,6 +183,16 @@ export function SiteNav() {
                     </a>
                   </li>
                 ))}
+                <li>
+                  <a
+                    href={LINKEDIN_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 rounded-xl px-3 py-3 text-base text-ink hover:bg-wash"
+                  >
+                    <LinkedInIcon /> LinkedIn
+                  </a>
+                </li>
                 <li>
                   <a
                     href={REPO_URL}

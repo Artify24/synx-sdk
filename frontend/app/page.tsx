@@ -3,7 +3,9 @@ import { ViewTransition } from "react"
 import { ChecksSection } from "@/components/landing/checks-section"
 import { Closing, SiteFooter } from "@/components/landing/closing"
 import { DecideSection } from "@/components/landing/decision-line"
+import { EvaluationSection } from "@/components/landing/evaluation-section"
 import { Hero } from "@/components/landing/hero"
+import { LiveDemoSection } from "@/components/landing/live-demo-section"
 import { PricingSection } from "@/components/landing/pricing-section"
 import { QuickstartSection } from "@/components/landing/quickstart-section"
 import { ReceiptsSection } from "@/components/landing/receipts-section"
@@ -27,9 +29,11 @@ export default function Page() {
       <main id="main">
         <Hero />
         <DecideSection />
+        <LiveDemoSection />
         <ChecksSection />
         <RulesSection />
         <ReceiptsSection />
+        <EvaluationSection />
         <QuickstartSection />
         <PricingSection />
         <Closing />

@@ -144,7 +144,9 @@ function RulesCard({
           toast.add({
             type: "success",
             title: on ? "Rule turned on" : "Rule turned off",
-            description: on ? "Agents pick it up the next time they start." : "Agents drop it the next time they start.",
+            description: on
+              ? "Running agents pick this up automatically within ~20 seconds."
+              : "Running agents drop this automatically within ~20 seconds.",
           }),
         onError: (err) =>
           toast.add({

@@ -218,6 +218,21 @@ def build_metadata_only_report(
         projected["policy_version"] = raw_payload.get("policy_version")
     if raw_payload.get("policy_hash"):
         projected["policy_hash"] = raw_payload.get("policy_hash")
+    meta_in = raw_payload.get("metadata") if isinstance(raw_payload.get("metadata"), dict) else {}
+    raw_alerts = meta_in.get("shadow_alerts")
+    if isinstance(raw_alerts, list) and raw_alerts:
+        safe_alerts = []
+        for alert in raw_alerts:
+            if not isinstance(alert, dict):
+                continue
+            safe_alerts.append({
+                "layer": alert.get("layer"),
+                "reason": _scrub_string_value(str(alert.get("reason") or "")) if alert.get("reason") else "",
+                "tool": alert.get("tool"),
+                "timestamp": alert.get("timestamp"),
+            })
+        if safe_alerts:
+            projected["metadata"] = {"shadow_alerts": safe_alerts}
     for field_name in extra_allow:
         if field_name in raw_payload and field_name not in projected:
             projected[field_name] = copy.deepcopy(raw_payload[field_name])
@@ -260,24 +275,37 @@ class JsonExecutionStore:
     """
 
     DEFAULT_DIR_NAME = "aegis_audit"
+    DEFAULT_RETENTION_DAYS = 90
 
     def __init__(
         self,
         directory: Optional[str] = None,
         scrub: bool = True,
         retention_days: Optional[int] = None,
+        data_mode: Optional[str] = None,
     ):
         if directory is None:
             directory = os.getenv("AEGIS_AUDIT_DIR") or self.DEFAULT_DIR_NAME
         self.directory = str(directory)
         self.scrub = scrub
 
-        raw_retention = retention_days if retention_days is not None \
+        raw_mode = (data_mode or os.getenv("AEGIS_DATA_MODE") or "metadata_only").strip().lower()
+        self.data_mode = raw_mode if raw_mode in ("metadata_only", "full") else "metadata_only"
+
+        raw_retention = (
+            retention_days
+            if retention_days is not None
             else os.getenv("AEGIS_AUDIT_RETENTION_DAYS", "")
-        try:
-            self.retention_days = max(1, int(raw_retention)) if str(raw_retention).strip() else None
-        except (TypeError, ValueError):
-            self.retention_days = None
+        )
+        raw_retention_str = str(raw_retention).strip()
+        if not raw_retention_str:
+            self.retention_days: Optional[int] = self.DEFAULT_RETENTION_DAYS
+        else:
+            try:
+                parsed = int(raw_retention_str)
+                self.retention_days = parsed if parsed > 0 else None
+            except (TypeError, ValueError):
+                self.retention_days = self.DEFAULT_RETENTION_DAYS
         self._last_prune: float = 0.0
 
         os.makedirs(self.directory, exist_ok=True)
@@ -320,6 +348,8 @@ class JsonExecutionStore:
         path = self._get_path(report.context.execution_id)
         try:
             report_dict = report.to_dict()
+            if self.data_mode == "metadata_only":
+                report_dict = build_metadata_only_report(report_dict)
             if self.scrub:
                 report_dict = scrub_sensitive_telemetry(report_dict)
 
@@ -380,6 +410,54 @@ class JsonExecutionStore:
                 logger.error(f"Failed to delete ExecutionReport: {e}")
                 return False
         return False
+
+    def delete_subject(
+        self,
+        *,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> int:
+        """Delete local audit reports matching ``user_id`` or ``session_id`` (DPDP erasure).
+
+        Requires at least one of ``user_id`` or ``session_id``. Returns the number of
+        deleted report files.
+        """
+        if not user_id and not session_id:
+            raise ValueError("Provide at least one of user_id or session_id.")
+
+        deleted = 0
+        try:
+            names = list(os.listdir(self.directory))
+        except OSError:
+            return 0
+
+        for name in names:
+            if not (name.startswith("AG-") and name.endswith(".json")):
+                continue
+            path = os.path.join(self.directory, name)
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception:
+                continue
+
+            ctx = data.get("context") if isinstance(data, dict) else None
+            if not isinstance(ctx, dict):
+                continue
+
+            matches = False
+            if user_id and ctx.get("user_id") == user_id:
+                matches = True
+            if session_id and ctx.get("session_id") == session_id:
+                matches = True
+
+            if matches:
+                try:
+                    os.remove(path)
+                    deleted += 1
+                except OSError as e:
+                    logger.error(f"Failed to erase ExecutionReport {name}: {e}")
+        return deleted
 
 
 DEFAULT_BACKEND_URL = "https://aegis-backend-zox5.onrender.com"

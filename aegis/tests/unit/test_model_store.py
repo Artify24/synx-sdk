@@ -36,7 +36,7 @@ def fake_models(tmp_path):
     """Create a fake models directory with the Qwen GGUF marker file and labels."""
     models = tmp_path / "models"
     models.mkdir()
-    (models / "kev-0.8b-aegis-q4_k_m.gguf").write_bytes(b"fake-gguf-bytes")
+    (models / "syrx-mark-32.gguf").write_bytes(b"fake-gguf-bytes")
     (models / "labels.json").write_text("{}")
     return models
 
@@ -73,15 +73,15 @@ class TestResolveCoreModelsRoot:
 
         # Negative lookup was not cached; placing the file afterward succeeds immediately.
         empty_dir.mkdir()
-        (empty_dir / "kev-0.8b-aegis-q4_k_m.gguf").write_bytes(b"appeared")
+        (empty_dir / "syrx-mark-32.gguf").write_bytes(b"appeared")
         assert ms.resolve_core_models_root() == str(empty_dir)
 
 
 class TestResolveArtifact:
     def test_finds_gguf_in_core_root(self, fake_models, monkeypatch):
         monkeypatch.setenv("AEGIS_MODELS_DIR", str(fake_models))
-        assert ms.resolve_artifact("kev-0.8b-aegis-q4_k_m.gguf") == str(
-            fake_models / "kev-0.8b-aegis-q4_k_m.gguf"
+        assert ms.resolve_artifact("syrx-mark-32.gguf") == str(
+            fake_models / "syrx-mark-32.gguf"
         )
 
     def test_returns_none_when_missing(self, monkeypatch, tmp_path):
@@ -94,7 +94,7 @@ class TestManifestIntegrity:
     def test_generate_write_and_verify(self, fake_models):
         manifest = ms.generate_manifest(str(fake_models), ms.MODELS_VERSION)
         assert manifest["version"] == ms.MODELS_VERSION
-        assert "kev-0.8b-aegis-q4_k_m.gguf" in manifest["files"]
+        assert "syrx-mark-32.gguf" in manifest["files"]
         assert "manifest.json" not in manifest["files"]
 
         dest = ms.write_manifest(str(fake_models), ms.MODELS_VERSION)
@@ -108,7 +108,7 @@ class TestManifestIntegrity:
         manifest_path.write_text(json.dumps({
             "version": "2.0.2",
             "files": {
-                "kev-0.8b-aegis-q4_k_m.gguf": {
+                "syrx-mark-32.gguf": {
                     "size": 15,
                     "sha256": "0" * 64,
                 }
@@ -122,10 +122,10 @@ class TestModelDownloaderAndVerification:
     def test_default_spec_is_pinned_to_artify24_commit(self):
         spec = ms.DEFAULT_MODEL_SPEC
         assert spec.repo_id == "artify24/syrx-mark-2"
-        assert spec.revision == "21ffd50"
-        assert spec.filename == "kev-0.8b-aegis-q4_k_m.gguf"
+        assert spec.revision == "07a81b3"
+        assert spec.filename == "syrx-mark-32.gguf"
         assert spec.size == 534707168
-        assert spec.sha256 == "a3f73dffe734d421dc3b0391e5c4b6f8d47111c982a5a1a56a416d83e75e3bba"
+        assert spec.sha256 == "dd28f9c8fc5ed2f6b9472141ad56ad465642b20dfd470ec781e86d8a2e3acbfb"
 
     def test_offline_and_auto_download_false_raise_actionable_error(self, monkeypatch, tmp_path, custom_spec):
         spec, _ = custom_spec

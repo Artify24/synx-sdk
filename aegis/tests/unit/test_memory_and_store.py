@@ -74,3 +74,44 @@ class TestJsonExecutionStore:
         assert "exec-9" in store.list()
         assert store.delete("exec-9") is True
         assert "exec-9" not in store.list()
+
+    def test_defaults_metadata_only_and_retention(self, tmp_path, monkeypatch):
+        from aegis.packages.observability.store import JsonExecutionStore
+        from aegis.packages.observability.models import ExecutionReport, ReportContext
+
+        monkeypatch.delenv("AEGIS_DATA_MODE", raising=False)
+        monkeypatch.delenv("AEGIS_AUDIT_RETENTION_DAYS", raising=False)
+
+        store = JsonExecutionStore(directory=str(tmp_path / "audit"))
+        assert store.data_mode == "metadata_only"
+        assert store.retention_days == 90
+
+        report = ExecutionReport(
+            context=ReportContext(execution_id="exec-dpdp", session_id="sess-1"),
+            prompt="my secret aadhaar is 1234 5678 9012",
+        )
+        store.save(report)
+
+        saved = store.load("exec-dpdp")
+        assert isinstance(saved, dict)
+        assert saved["data_mode"] == "metadata_only"
+        assert "1234 5678 9012" not in str(saved)
+        assert "prompt" not in saved
+        assert saved.get("prompt_hash")
+
+    def test_delete_subject_erases_matching_records(self, tmp_path):
+        import pytest
+        from aegis.packages.observability.store import JsonExecutionStore
+        from aegis.packages.observability.models import ExecutionReport, ReportContext
+
+        store = JsonExecutionStore(directory=str(tmp_path / "audit"))
+        store.save(ExecutionReport(context=ReportContext(execution_id="e-1", session_id="s-keep"), prompt="a"))
+        store.save(ExecutionReport(context=ReportContext(execution_id="e-2", session_id="s-drop"), prompt="b"))
+        store.save(ExecutionReport(context=ReportContext(execution_id="e-3", session_id="s-drop"), prompt="c"))
+
+        with pytest.raises(ValueError):
+            store.delete_subject()
+
+        deleted = store.delete_subject(session_id="s-drop")
+        assert deleted == 2
+        assert store.list() == ["e-1"]

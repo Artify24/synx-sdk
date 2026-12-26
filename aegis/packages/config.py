@@ -55,7 +55,11 @@ class AegisConfig:
     planner_schema_retry_enabled: bool = field(default_factory=lambda: env_flag("AEGIS_PLANNER_SCHEMA_RETRY_ENABLED", True))
 
     # Session budget & backpressure limits (None / 0 = unlimited for that dimension).
-    budget_max_tool_calls: int | None = None
+    budget_max_tool_calls: int | None = field(
+        default_factory=lambda: (
+            int(os.getenv("AEGIS_MAX_TOOL_CALLS", "15") or "15") or None
+        )
+    )
     budget_max_total_tokens: int | None = None
     budget_max_executions: int | None = None
     max_prompt_chars: int = field(default_factory=lambda: int(os.getenv("AEGIS_MAX_PROMPT_CHARS", "32768") or "32768"))

@@ -1,7 +1,7 @@
 """
 Structured startup and runtime exceptions for Aegis local security brain.
 
-No rules-only fallback exists in Aegis: missing `llama-cpp-python`, missing
+No rules-only fallback exists in Aegis: a missing `llama-server` binary, missing
 local GGUF weights, or checksum mismatches fail closed with explicit guidance.
 """
 
@@ -15,7 +15,7 @@ class BrainError(RuntimeError):
 
 
 class BrainDependencyError(BrainError):
-    """Raised when `llama-cpp-python` is unavailable or fails to load native libraries."""
+    """Raised when the `llama-server` binary is unavailable or fails to start."""
 
 
 class LocalModelUnavailableError(BrainError):
@@ -35,12 +35,14 @@ class ModelDownloadLockTimeout(ModelDownloadError):
 
 
 def format_missing_dependency_message(detail: str | None = None) -> str:
-    """Return actionable guidance when `llama-cpp-python` cannot be imported."""
+    """Return actionable guidance when the `llama-server` runtime cannot be resolved."""
     suffix = f" ({detail})" if detail else ""
     return (
-        f"Missing required local security engine dependency `llama-cpp-python`{suffix}. "
+        f"Missing required local security engine runtime `llama-server`{suffix}. "
         "Aegis has no rules-only fallback and requires the local Qwen GGUF model. "
-        "Reinstall cleanly with `pip install aegis-security-sdk` (or `pip install llama-cpp-python>=0.2.90`)."
+        "Aegis auto-downloads the prebuilt `llama-server` binary once (or pre-fetch it with "
+        "`aegis-download-models`). For air-gapped hosts, set `AEGIS_LLAMA_SERVER_PATH=/path/to/llama-server` "
+        "or attach a running server with `AEGIS_LLAMA_SERVER_URL=http://host:port`."
     )
 
 
