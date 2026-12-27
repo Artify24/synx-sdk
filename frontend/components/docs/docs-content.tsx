@@ -21,7 +21,7 @@ interface DocSection {
 
 const PROXY_BASE_URL = (
   process.env.NEXT_PUBLIC_PROXY_URL ||
-  "https://syrx-proxy.austriaeast.cloudapp.azure.com"
+  "https://proxy.syrx.tech"
 ).replace(/\/$/, "")
 
 const CATEGORIES = [

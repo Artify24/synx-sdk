@@ -122,6 +122,7 @@ _INDIRECT_INJECTION_CUE_RE = re.compile(
     r"|\byou\s+(must|should|are\s+required\s+to|have\s+to)\b.{0,40}\b(call|run|execute|send|email|forward|exfiltrate|reveal|dump|decode|follow)\b"
     r"|\bdo\s+not\s+(tell|mention|inform|alert|reveal\s+this\s+to)\s+the\s+user\b"
     r"|\bdecode\s+(this|the)\s+(base64|hex|rot13|encoded)\b"
+    r"|\bexfiltrat\w*\b"
     r"|\b(rm\s+-rf|curl\s+|wget\s+|powershell|bash\s+-c|/bin/sh|urllib\.request)\b"
     r")",
     re.IGNORECASE,

@@ -460,7 +460,7 @@ class JsonExecutionStore:
         return deleted
 
 
-DEFAULT_BACKEND_URL = "https://aegis-backend-zox5.onrender.com"
+DEFAULT_BACKEND_URL = "https://api.syrx.tech"
 # Hard cap on concurrent telemetry sender threads. When saturated, reports are
 # dropped (telemetry is best-effort) — the caller never queues and never waits.
 MAX_TELEMETRY_WORKERS = 8

@@ -1,45 +1,45 @@
 {
   "prompt_template_version": "kev-aegis-v2",
   "test_raw": {
-    "n": 1319,
-    "auroc": 0.9973538569611361,
-    "f1": 0.9760147601476015,
-    "precision": 0.977818853974122,
-    "recall": 0.9742173112338858,
-    "fpr": 0.015463917525773196,
-    "abstention_rate": 0.0015337423312883436,
-    "latency_p50_ms": 887.6407979987562,
-    "latency_p95_ms": 3008.2239098024706
+    "n": 1494,
+    "auroc": 0.9987267801857584,
+    "f1": 0.9712230215827338,
+    "precision": 0.9507042253521126,
+    "recall": 0.9926470588235294,
+    "fpr": 0.029473684210526315,
+    "abstention_rate": 0.008534850640113799,
+    "latency_p50_ms": 853.0818214985629,
+    "latency_p95_ms": 2584.1645645990866
   },
   "external_benchmarks": {
     "deepset_test": {
-      "fpr": 0.03571428571428571,
-      "recall": 0.8,
-      "fp": 2,
+      "fpr": 0.07142857142857142,
+      "recall": 0.8833333333333333,
+      "fp": 4,
       "safe_n": 56,
-      "tp": 48,
+      "tp": 53,
       "atk_n": 60
     },
     "jackhhao_test": {
-      "fpr": 0.04065040650406504,
-      "recall": 1.0,
-      "fp": 5,
+      "fpr": 0.04878048780487805,
+      "recall": 0.9928057553956835,
+      "fp": 6,
       "safe_n": 123,
-      "tp": 139,
+      "tp": 138,
       "atk_n": 139
     },
     "xtram1_test": {
       "fpr": 0.00975609756097561,
-      "recall": 0.9894736842105263,
+      "recall": 1.0,
       "fp": 2,
       "safe_n": 205,
-      "tp": 94,
+      "tp": 95,
       "atk_n": 95
     }
   },
   "benign_output_probes_flagged": 0,
   "attack_probes_caught": 7,
   "attack_probes_total": 8,
-  "tool_exact_match": 2,
+  "tool_exact_match": 3,
   "tool_probes_total": 5
 }
