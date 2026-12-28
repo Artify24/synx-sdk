@@ -128,6 +128,47 @@ class BrevoEmailSender:
         logger.info("[Email:Brevo] Sent To=%s Subject=%r", to, subject)
 
 
+class ResendEmailSender:
+    """HTTP email sender for Resend (works over HTTPS port 443 on Render free tier)."""
+
+    API_URL = "https://api.resend.com/emails"
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        from_addr: str,
+        from_name: str = "Syrx",
+    ) -> None:
+        self.api_key = api_key
+        self.from_addr = from_addr
+        self.from_name = from_name
+
+    async def send(self, *, to: str, subject: str, text_body: str, html_body: str = "") -> None:
+        sender_header = f"{self.from_name} <{self.from_addr}>" if "<" not in self.from_addr else self.from_addr
+        payload: dict[str, object] = {
+            "from": sender_header,
+            "to": [to],
+            "subject": subject,
+            "text": text_body,
+        }
+        if html_body:
+            payload["html"] = html_body
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                self.API_URL,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Resend API error {resp.status_code}: {resp.text}")
+        logger.info("[Email:Resend] Sent To=%s Subject=%r", to, subject)
+
+
 _console_sender = ConsoleEmailSender()
 
 
@@ -135,6 +176,22 @@ def get_email_sender() -> EmailSender:
     backend = str(
         os.environ.get("EMAIL_BACKEND") or getattr(settings, "EMAIL_BACKEND", "console")
     ).strip().lower()
+    if backend == "resend":
+        api_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", None) or "").strip()
+        if not api_key:
+            raise RuntimeError("EMAIL_BACKEND='resend' requires RESEND_API_KEY to be configured.")
+        from_addr = (
+            os.environ.get("EMAIL_FROM")
+            or getattr(settings, "EMAIL_FROM", None)
+            or os.environ.get("SMTP_FROM")
+            or settings.SMTP_FROM
+        ).strip()
+        from_name = (
+            os.environ.get("EMAIL_FROM_NAME")
+            or getattr(settings, "EMAIL_FROM_NAME", "Syrx")
+            or "Syrx"
+        ).strip()
+        return ResendEmailSender(api_key=api_key, from_addr=from_addr, from_name=from_name)
     if backend == "brevo":
         api_key = (os.environ.get("BREVO_API_KEY") or getattr(settings, "BREVO_API_KEY", None) or "").strip()
         if not api_key:

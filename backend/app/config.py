@@ -33,8 +33,9 @@ class Settings(BaseSettings):
     ALLOW_WS_QUERY_TOKEN: Optional[bool] = None
     FRONTEND_URL: str = "http://localhost:3000"
     REQUIRE_VERIFIED_EMAIL: bool = False
-    EMAIL_BACKEND: str = "console"  # "console" | "smtp" | "brevo"
+    EMAIL_BACKEND: str = "console"  # "console" | "smtp" | "brevo" | "resend"
     BREVO_API_KEY: Optional[str] = None
+    RESEND_API_KEY: Optional[str] = None
     EMAIL_FROM: Optional[str] = None
     EMAIL_FROM_NAME: str = "Syrx"
     SMTP_HOST: Optional[str] = None
@@ -69,6 +70,7 @@ class Settings(BaseSettings):
             "SMTP_USER",
             "SMTP_PASSWORD",
             "BREVO_API_KEY",
+            "RESEND_API_KEY",
             "EMAIL_FROM",
             "AEGIS_DATA_ENCRYPTION_KEY",
             "GOOGLE_CLIENT_ID",
