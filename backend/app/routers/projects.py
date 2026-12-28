@@ -4,6 +4,7 @@ from app.database import get_database
 from app.services.access_service import ADMIN_ROLES, WRITER_ROLES, verify_project_access, verify_workspace_access
 from app.services.auth_service import get_current_user
 from app.services.api_key_service import generate_api_key, hash_api_key
+from app.services.plan_service import check_can_create_project
 from datetime import datetime, timezone
 import uuid
 
@@ -24,6 +25,7 @@ async def list_projects(workspace_id: str, user: dict = Depends(get_current_user
 async def create_project(project_in: ProjectCreate, user: dict = Depends(get_current_user)):
     db = get_database()
     await verify_workspace_access(db, project_in.workspace_id, user, allowed_roles=WRITER_ROLES)
+    await check_can_create_project(db, project_in.workspace_id)
         
     project_id = str(uuid.uuid4())
         
@@ -93,6 +95,8 @@ async def update_project(id: str, project_in: ProjectUpdate, user: dict = Depend
                 "timestamp": datetime.now(timezone.utc),
             })
     doc = await db.projects.find_one({"_id": id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Project not found")
 
     return Project(**doc)
 

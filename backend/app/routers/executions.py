@@ -23,6 +23,7 @@ from app.services.execution_service import (
     store_report,
     validate_report,
 )
+from app.services.plan_service import consume_request_quota
 
 router = APIRouter(prefix="/api/executions", tags=["executions"])
 sdk_router = APIRouter(prefix="/api/sdk/executions", tags=["sdk_executions"])
@@ -58,6 +59,8 @@ async def upload_execution_report(
         report["idempotency_key"] = eff_idem_key
 
     validate_report(report, project_id)
+
+    await consume_request_quota(db, workspace_id)
 
     execution_id = await store_report(report, workspace_id, key_id)
     

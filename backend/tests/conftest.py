@@ -115,9 +115,10 @@ class _FakeInsertResult:
 
 
 class _FakeUpdateResult:
-    def __init__(self, matched_count: int, modified_count: int):
+    def __init__(self, matched_count: int, modified_count: int, upserted_id: Any = None):
         self.matched_count = matched_count
         self.modified_count = modified_count
+        self.upserted_id = upserted_id
 
 
 class _FakeCursor:
@@ -267,6 +268,7 @@ class FakeCollection:
         query: dict[str, Any],
         update: dict[str, Any],
         return_document: Any = ReturnDocument.BEFORE,
+        upsert: bool = False,
     ) -> Optional[dict[str, Any]]:
         async with self._lock:
             for d in self._docs:
@@ -274,7 +276,26 @@ class FakeCollection:
                     before = copy.deepcopy(d)
                     for k, v in update.get("$set", {}).items():
                         d[k] = copy.deepcopy(v)
+                    for k, v in update.get("$inc", {}).items():
+                        d[k] = (d.get(k) or 0) + v
                     return copy.deepcopy(d) if return_document == ReturnDocument.AFTER else before
+            if upsert:
+                if "_id" in query and any(d.get("_id") == query["_id"] for d in self._docs):
+                    raise DuplicateKeyError("Duplicate _id on upsert")
+                stored: dict[str, Any] = {}
+                for k, v in query.items():
+                    if not k.startswith("$") and not isinstance(v, dict) and "." not in k:
+                        stored[k] = copy.deepcopy(v)
+                for k, v in update.get("$setOnInsert", {}).items():
+                    stored[k] = copy.deepcopy(v)
+                for k, v in update.get("$set", {}).items():
+                    stored[k] = copy.deepcopy(v)
+                for k, v in update.get("$inc", {}).items():
+                    stored[k] = (stored.get(k) or 0) + v
+                if "_id" not in stored:
+                    stored["_id"] = f"fake_{len(self._docs) + 1}"
+                self._docs.append(stored)
+                return copy.deepcopy(stored) if return_document == ReturnDocument.AFTER else None
             return None
 
 
@@ -296,6 +317,7 @@ class FakeDatabase:
         self.idempotency_records = FakeCollection("idempotency_records")
         self.effect_ledger = FakeCollection("effect_ledger")
         self.leader_locks = FakeCollection("leader_locks")
+        self.usage_counters = FakeCollection("usage_counters")
 
 
 @pytest.fixture()

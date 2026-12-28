@@ -12,6 +12,7 @@ from app.services.access_service import (
     verify_workspace_access,
 )
 from app.services.auth_service import get_current_user
+from app.services.plan_service import check_can_create_policy
 
 router = APIRouter(prefix="/api/policies", tags=["policies"])
 
@@ -64,6 +65,7 @@ async def create_policy(
 
     db = get_database()
     target_ws = await _resolve_target_workspace(db, user, policy_in.workspace_id or workspace_id)
+    await check_can_create_policy(db, target_ws)
 
     policy_id = generate_policy_id()
     while await db.policies.find_one({"_id": policy_id}):

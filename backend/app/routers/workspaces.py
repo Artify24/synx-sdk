@@ -9,6 +9,7 @@ from app.services.access_service import (
     verify_workspace_access,
 )
 from app.services.auth_service import get_current_user
+from app.services.plan_service import check_can_create_workspace, normalize_plan_name
 from datetime import datetime, timezone
 import uuid
 import re
@@ -35,6 +36,7 @@ async def list_workspaces(user: dict = Depends(get_current_user)):
 @router.post("", response_model=WorkspaceResponse, status_code=status.HTTP_201_CREATED)
 async def create_workspace(workspace_in: WorkspaceCreate, user: dict = Depends(get_current_user)):
     db = get_database()
+    await check_can_create_workspace(db, user)
     
     workspace_id = str(uuid.uuid4())
     slug = generate_slug(workspace_in.name)
@@ -51,7 +53,7 @@ async def create_workspace(workspace_in: WorkspaceCreate, user: dict = Depends(g
         "owner_id": user["user_id"],
         "name": workspace_in.name,
         "slug": slug,
-        "plan": "free",
+        "plan": normalize_plan_name(user.get("plan")),
         "created_at": datetime.now(timezone.utc),
         "is_active": True
     }
