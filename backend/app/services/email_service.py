@@ -10,6 +10,8 @@ import os
 import smtplib
 from typing import Protocol
 
+import httpx
+
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -85,6 +87,47 @@ class SMTPEmailSender:
         logger.info("[Email:SMTP] Sent To=%s Subject=%r", to, subject)
 
 
+class BrevoEmailSender:
+    """HTTP email sender for Brevo (works over HTTPS port 443 on Render free tier)."""
+
+    API_URL = "https://api.brevo.com/v3/smtp/email"
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        from_addr: str,
+        from_name: str = "Syrx",
+    ) -> None:
+        self.api_key = api_key
+        self.from_addr = from_addr
+        self.from_name = from_name
+
+    async def send(self, *, to: str, subject: str, text_body: str, html_body: str = "") -> None:
+        payload: dict[str, object] = {
+            "sender": {"name": self.from_name, "email": self.from_addr},
+            "to": [{"email": to}],
+            "subject": subject,
+            "textContent": text_body,
+        }
+        if html_body:
+            payload["htmlContent"] = html_body
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                self.API_URL,
+                headers={
+                    "accept": "application/json",
+                    "api-key": self.api_key,
+                    "content-type": "application/json",
+                },
+                json=payload,
+            )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Brevo API error {resp.status_code}: {resp.text}")
+        logger.info("[Email:Brevo] Sent To=%s Subject=%r", to, subject)
+
+
 _console_sender = ConsoleEmailSender()
 
 
@@ -92,17 +135,39 @@ def get_email_sender() -> EmailSender:
     backend = str(
         os.environ.get("EMAIL_BACKEND") or getattr(settings, "EMAIL_BACKEND", "console")
     ).strip().lower()
+    if backend == "brevo":
+        api_key = (os.environ.get("BREVO_API_KEY") or getattr(settings, "BREVO_API_KEY", None) or "").strip()
+        if not api_key:
+            raise RuntimeError("EMAIL_BACKEND='brevo' requires BREVO_API_KEY to be configured.")
+        from_addr = (
+            os.environ.get("EMAIL_FROM")
+            or getattr(settings, "EMAIL_FROM", None)
+            or os.environ.get("SMTP_FROM")
+            or settings.SMTP_FROM
+        ).strip()
+        from_name = (
+            os.environ.get("EMAIL_FROM_NAME")
+            or getattr(settings, "EMAIL_FROM_NAME", "Syrx")
+            or "Syrx"
+        ).strip()
+        return BrevoEmailSender(api_key=api_key, from_addr=from_addr, from_name=from_name)
     if backend == "smtp":
         host = os.environ.get("SMTP_HOST") or settings.SMTP_HOST
         if not host:
             raise RuntimeError("EMAIL_BACKEND='smtp' requires SMTP_HOST to be configured.")
+        raw_tls = os.environ.get("SMTP_USE_TLS")
+        use_tls = (
+            raw_tls.strip().lower() in ("1", "true", "yes", "on")
+            if raw_tls is not None
+            else bool(settings.SMTP_USE_TLS)
+        )
         return SMTPEmailSender(
             host=host,
             port=int(os.environ.get("SMTP_PORT") or settings.SMTP_PORT),
             username=os.environ.get("SMTP_USER") or settings.SMTP_USER,
             password=os.environ.get("SMTP_PASSWORD") or settings.SMTP_PASSWORD,
             from_addr=os.environ.get("SMTP_FROM") or settings.SMTP_FROM,
-            use_tls=bool(settings.SMTP_USE_TLS),
+            use_tls=use_tls,
         )
     return _console_sender
 

@@ -1,6 +1,47 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
+
+_TYPO_DOMAIN_SUGGESTIONS: Dict[str, str] = {
+    "gamil.com": "gmail.com",
+    "gmial.com": "gmail.com",
+    "gmal.com": "gmail.com",
+    "gmaill.com": "gmail.com",
+    "gnail.com": "gmail.com",
+    "gmail.co": "gmail.com",
+    "gmail.con": "gmail.com",
+    "hotmial.com": "hotmail.com",
+    "hotmal.com": "hotmail.com",
+    "hotmail.con": "hotmail.com",
+    "outlok.com": "outlook.com",
+    "outllok.com": "outlook.com",
+    "outlook.con": "outlook.com",
+    "yaho.com": "yahoo.com",
+    "yahooo.com": "yahoo.com",
+    "yhoo.com": "yahoo.com",
+    "yahoo.con": "yahoo.com",
+    "iclod.com": "icloud.com",
+    "icloud.con": "icloud.com",
+}
+
+_DISPOSABLE_EMAIL_DOMAINS = frozenset({
+    "mailinator.com",
+    "tempmail.com",
+    "temp-mail.org",
+    "guerrillamail.com",
+    "guerrillamail.net",
+    "10minutemail.com",
+    "yopmail.com",
+    "yopmail.fr",
+    "trashmail.com",
+    "throwawaymail.com",
+    "sharklasers.com",
+    "maildrop.cc",
+    "getnada.com",
+    "fakeinbox.com",
+    "dispostable.com",
+    "mintemail.com",
+})
 
 # --- Helper functions/classes for Mongo ID handling ---
 class MongoBaseModel(BaseModel):
@@ -25,6 +66,19 @@ class UserRegister(BaseModel):
     username: str
     email: EmailStr
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_domain(cls, value: EmailStr) -> EmailStr:
+        email_str = str(value).strip().lower()
+        domain = email_str.rsplit("@", 1)[-1]
+        if domain in _TYPO_DOMAIN_SUGGESTIONS:
+            raise ValueError(
+                f"Invalid email domain '{domain}'. Did you mean '{_TYPO_DOMAIN_SUGGESTIONS[domain]}'?"
+            )
+        if domain in _DISPOSABLE_EMAIL_DOMAINS:
+            raise ValueError("Disposable email addresses are not allowed. Please use a permanent email.")
+        return value
 
 class UserLogin(BaseModel):
     email: EmailStr

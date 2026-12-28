@@ -122,10 +122,10 @@ class TestModelDownloaderAndVerification:
     def test_default_spec_is_pinned_to_artify24_commit(self):
         spec = ms.DEFAULT_MODEL_SPEC
         assert spec.repo_id == "artify24/syrx-mark-2"
-        assert spec.revision == "07a81b3"
+        assert spec.revision == "8a3fbcd"
         assert spec.filename == "syrx-mark-32.gguf"
         assert spec.size == 534707168
-        assert spec.sha256 == "dd28f9c8fc5ed2f6b9472141ad56ad465642b20dfd470ec781e86d8a2e3acbfb"
+        assert spec.sha256 == "23a4205609621691b6d16fa711678e94e3181dd5c377d52096cb1326997e518e"
 
     def test_offline_and_auto_download_false_raise_actionable_error(self, monkeypatch, tmp_path, custom_spec):
         spec, _ = custom_spec
