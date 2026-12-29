@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Instrument_Sans, Inter, JetBrains_Mono } from "next/font/google"
+import { Analytics } from "@vercel/analytics/next"
 
 import "./globals.css"
 import { GlowField } from "@/components/motion/glow"
@@ -77,6 +78,7 @@ export default function RootLayout({
       <body>
         <Providers>{children}</Providers>
         <GlowField />
+        <Analytics />
       </body>
     </html>
   )
