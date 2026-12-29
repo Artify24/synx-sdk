@@ -237,11 +237,13 @@ async def register(
     background_tasks: BackgroundTasks,
 ):
     db = get_database()
+    normalized_email = str(user_in.email).strip().lower()
+    normalized_username = user_in.username.strip()
 
     existing_user = await db.users.find_one({
         "$or": [
-            {"email": user_in.email},
-            {"username": user_in.username},
+            {"email": normalized_email},
+            {"username": normalized_username},
         ]
     })
     if existing_user:
@@ -253,8 +255,8 @@ async def register(
     hashed_password = get_password_hash(user_in.password)
     user_doc = {
         "user_id": str(uuid.uuid4()),
-        "username": user_in.username,
-        "email": user_in.email,
+        "username": normalized_username,
+        "email": normalized_email,
         "hashed_password": hashed_password,
         "created_at": datetime.now(timezone.utc),
         "is_active": True,
@@ -271,7 +273,7 @@ async def register(
             detail="Username or email already registered",
         )
 
-    base_slug = re.sub(r"[^a-z0-9]+", "-", f"{user_in.username}-workspace".lower()).strip("-") or "workspace"
+    base_slug = re.sub(r"[^a-z0-9]+", "-", f"{normalized_username}-workspace".lower()).strip("-") or "workspace"
     slug = base_slug
     counter = 1
     while await db.workspaces.find_one({"slug": slug}):
@@ -281,7 +283,7 @@ async def register(
     workspace_doc = {
         "workspace_id": str(uuid.uuid4()),
         "owner_id": user_doc["user_id"],
-        "name": f"{user_in.username}'s Workspace",
+        "name": f"{normalized_username}'s Workspace",
         "slug": slug,
         "plan": "free",
         "created_at": datetime.now(timezone.utc),
@@ -299,8 +301,8 @@ async def register(
 
     base_user = {
         "user_id": user_doc["user_id"],
-        "username": user_in.username,
-        "email": user_in.email,
+        "username": normalized_username,
+        "email": normalized_email,
         "created_at": user_doc["created_at"].isoformat(),
         "is_active": user_doc["is_active"],
         "is_verified": user_doc["is_verified"],
@@ -343,7 +345,7 @@ async def verify_email(request: Request, body: VerifyEmailRequest):
 @limiter.limit("5/minute")
 async def resend_verification(request: Request, body: ResendVerificationRequest):
     db = get_database()
-    user = await db.users.find_one({"email": body.email})
+    user = await db.users.find_one({"email": str(body.email).strip().lower()})
     if user and user.get("is_active", True) and not user.get("is_verified", False):
         try:
             await _dispatch_verification_email(db, user)
@@ -356,7 +358,7 @@ async def resend_verification(request: Request, body: ResendVerificationRequest)
 @limiter.limit("10/minute")
 async def forgot_password(request: Request, body: ForgotPasswordRequest):
     db = get_database()
-    user = await db.users.find_one({"email": body.email})
+    user = await db.users.find_one({"email": str(body.email).strip().lower()})
     if user and user.get("is_active", True):
         raw_token = secrets.token_urlsafe(32)
         now = datetime.now(timezone.utc)
@@ -435,7 +437,7 @@ async def login(request: Request, response: Response, user_in: UserLogin):
                     detail="Password login is disabled for this domain; sign in with Enterprise SSO.",
                 )
 
-        user = await db.users.find_one({"email": user_in.email})
+        user = await db.users.find_one({"email": str(user_in.email).strip().lower()})
         if not user or not user.get("hashed_password") or not verify_password(user_in.password, user["hashed_password"]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

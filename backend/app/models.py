@@ -63,13 +63,23 @@ class User(MongoBaseModel):
     plan: str = "free"
 
 class UserRegister(BaseModel):
-    username: str
+    username: str = Field(min_length=2, max_length=50)
     email: EmailStr
     password: str
 
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Username must be at least 2 characters.")
+        if len(cleaned) > 50:
+            raise ValueError("Username must be at most 50 characters.")
+        return cleaned
+
     @field_validator("email")
     @classmethod
-    def validate_email_domain(cls, value: EmailStr) -> EmailStr:
+    def validate_email_domain(cls, value: EmailStr) -> str:
         email_str = str(value).strip().lower()
         domain = email_str.rsplit("@", 1)[-1]
         if domain in _TYPO_DOMAIN_SUGGESTIONS:
@@ -78,11 +88,16 @@ class UserRegister(BaseModel):
             )
         if domain in _DISPOSABLE_EMAIL_DOMAINS:
             raise ValueError("Disposable email addresses are not allowed. Please use a permanent email.")
-        return value
+        return email_str
 
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
 
 class UserResponse(BaseModel):
     user_id: str
