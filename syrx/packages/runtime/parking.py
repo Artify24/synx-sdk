@@ -252,7 +252,7 @@ class ResumeWorker:
             return False
 
         now = datetime.now(timezone.utc)
-        exp_dt = _parse_iso_dt(batch.expires_at) if False else _parse_iso_utc(batch.expires_at)
+        exp_dt = _parse_iso_utc(batch.expires_at)
         if exp_dt is not None and exp_dt <= now:
             if hasattr(self.ledger, "mark_expired"):
                 self.ledger.mark_expired(

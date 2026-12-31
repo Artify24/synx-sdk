@@ -67,9 +67,9 @@ class TestKernelBudgetEnforcement:
                 }
 
         b = _SafeBrain()
-        monkeypatch.setattr("aegis.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: b)
-        monkeypatch.setattr("aegis.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: b)
-        monkeypatch.setattr("aegis.packages.brain.scanner._get_engine", lambda: b)
+        monkeypatch.setattr("syrx.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: b)
+        monkeypatch.setattr("syrx.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: b)
+        monkeypatch.setattr("syrx.packages.brain.scanner._get_engine", lambda: b)
 
     def _run(self, coro):
         return asyncio.run(coro)

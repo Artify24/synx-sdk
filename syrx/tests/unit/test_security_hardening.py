@@ -115,15 +115,15 @@ def stub_brain(monkeypatch):
     stub = _StubMicroBrain()
     stub.ensure_ready = lambda **kw: stub
     monkeypatch.setattr(
-        "aegis.packages.brain.engine.MicroBrainEngine",
+        "syrx.packages.brain.engine.MicroBrainEngine",
         lambda *a, **kw: stub,
     )
     monkeypatch.setattr(
-        "aegis.packages.layers.layer1.stages.request_analyzer._get_microbrain",
+        "syrx.packages.layers.layer1.stages.request_analyzer._get_microbrain",
         lambda: stub,
     )
     monkeypatch.setattr(
-        "aegis.packages.brain.scanner._get_engine",
+        "syrx.packages.brain.scanner._get_engine",
         lambda: stub,
     )
     return stub
@@ -410,7 +410,7 @@ def test_protect_requires_aegis_and_runs_full_pipeline(stub_brain, tmp_path):
 
     wrapped_legacy = protect(raw_callable, policy=["Never discuss project Omega"])
     assert callable(wrapped_legacy)
-    with pytest.raises(AegisError, match="Aegis instances"):
+    with pytest.raises(AegisError, match="Syrx instances"):
         protect(policy=["Never discuss project Omega"])
 
     # 1. Layer 2 blocking + report extraction + execution store persistence via protect(Aegis)
@@ -719,7 +719,7 @@ def test_shadow_mode_alias_monitor_equivalent():
     bootstrap_monitor.shutdown()
 
 
-def test_invalid_mode_raises_value_error():
+def test_bootstrap_invalid_mode_raises_value_error():
     from syrx.packages.integrations.bootstrap import AegisBootstrap
     from syrx.packages.policy.file_policy import FilePolicySet
     

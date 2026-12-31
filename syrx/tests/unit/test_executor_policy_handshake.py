@@ -79,7 +79,7 @@ def _stub_scanner_engine(monkeypatch):
                 "content_class": "SAFE", "allowed_tools": [], "latency_ms": 0.5,
             }
 
-    monkeypatch.setattr("aegis.packages.brain.scanner._get_engine", lambda: _DetEngine())
+    monkeypatch.setattr("syrx.packages.brain.scanner._get_engine", lambda: _DetEngine())
 
 
 class TestExecutorPolicyHandshake:

@@ -1,4 +1,4 @@
-# Aegis Security SDK (`syrx-security-sdk`)
+# Syrx Security SDK (`syrx-security-sdk`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/syrx24/SYRX/blob/main/LICENSE)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://pypi.org/project/syrx-security-sdk/)
@@ -11,7 +11,7 @@ Runtime security firewall, tool governance, and policy enforcement for Python & 
 
 ## Installation
 
-Install `syrx-security-sdk` (the core SDK ships pure Python plus `huggingface_hub` and `filelock`; Aegis uses the prebuilt `llama-server` binary, auto-downloaded once for Windows, Ubuntu, and macOS, or pre-fetched with `syrx-download-models`):
+Install `syrx-security-sdk` (the core SDK ships pure Python plus `huggingface_hub` and `filelock`; Syrx uses the prebuilt `llama-server` binary, auto-downloaded once for Windows, Ubuntu, and macOS, or pre-fetched with `syrx-download-models`):
 
 ```bash
 pip install syrx-security-sdk

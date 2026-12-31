@@ -61,9 +61,9 @@ def stub_brain(monkeypatch):
             }
 
     b = _Brain()
-    monkeypatch.setattr("aegis.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: b)
-    monkeypatch.setattr("aegis.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: b)
-    monkeypatch.setattr("aegis.packages.brain.scanner._get_engine", lambda: b)
+    monkeypatch.setattr("syrx.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: b)
+    monkeypatch.setattr("syrx.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: b)
+    monkeypatch.setattr("syrx.packages.brain.scanner._get_engine", lambda: b)
     return b
 
 

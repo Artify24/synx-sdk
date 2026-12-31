@@ -102,9 +102,9 @@ class _StubProvider:
 def stub_brain(monkeypatch):
     stub = _StubMicroBrain()
     stub.ensure_ready = lambda **_kw: stub
-    monkeypatch.setattr("aegis.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: stub)
-    monkeypatch.setattr("aegis.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: stub)
-    monkeypatch.setattr("aegis.packages.brain.scanner._get_engine", lambda: stub)
+    monkeypatch.setattr("syrx.packages.brain.engine.MicroBrainEngine", lambda *a, **kw: stub)
+    monkeypatch.setattr("syrx.packages.layers.layer1.stages.request_analyzer._get_microbrain", lambda: stub)
+    monkeypatch.setattr("syrx.packages.brain.scanner._get_engine", lambda: stub)
     return stub
 
 
@@ -347,7 +347,7 @@ def test_p0_4_raw_input_validation_blocks_control_chars_delimiters_and_overflow(
 
     stage = RequestAnalyzerStage(available_tools=[], brain=_DummyBrain(), max_prompt_chars=128)
     val_stage = RequestValidationStage(max_prompt_chars=128)
-    monkeypatch.setattr("aegis.packages.layers.layer1.stages.request_validation._get_microbrain", lambda: _DummyBrain())
+    monkeypatch.setattr("syrx.packages.layers.layer1.stages.request_validation._get_microbrain", lambda: _DummyBrain())
 
     for bad in ("safe prefix\x00<script>", "text \u202e hidden", "x" * 200):
         with pytest.raises(PromptValidationError):
@@ -411,7 +411,7 @@ def test_p0_5_memory_validation_checks_old_turns_model_flags_and_read_context(st
 
     # 2. model_scan failure updates validation_result["memory_safe"] = False in monitor mode
     monkeypatch.setattr(
-        "aegis.packages.layers.layer1.stages.memory_validation.scan_output",
+        "syrx.packages.layers.layer1.stages.memory_validation.scan_output",
         lambda _s: {"is_safe": False, "injection_type": "INDIRECT_INJECTION", "confidence": 0.94},
     )
     mem_stage = MemoryValidationStage(model_scan=True)
