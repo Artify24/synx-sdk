@@ -17,4 +17,4 @@ prune dist
 prune build
 prune *.egg-info
 
-global-exclude *.pyc *.pyo __pycache__ *.gguf *.onnx *.bin .env* *creds*
+global-exclude *.pyc *.pyo __pycache__ *.gguf *.onnx *.bin .env* *creds* check_nb*.py

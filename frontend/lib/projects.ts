@@ -48,8 +48,8 @@ export const INSTALL_COMMAND = "pip install syrx-security-sdk"
 export function envSnippet(): string {
   return [
     "# paste the project's API key",
-    'export AEGIS_API_KEY="ag_..."',
-    `export AEGIS_BACKEND_URL="${SDK_BACKEND_URL}"`,
+    'export SYRX_API_KEY="ag_..."',
+    `export SYRX_BACKEND_URL="${SDK_BACKEND_URL}"`,
   ].join("\n")
 }
 

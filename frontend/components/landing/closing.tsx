@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { CONTACT_EMAIL, GitHubIcon, LINKEDIN_URL, LinkedInIcon, REPO_URL, Wordmark } from "@/components/brand"
+import { CONTACT_EMAIL, GitHubIcon, LINKEDIN_URL, LinkedInIcon, PYPI_URL, REPO_URL, Wordmark } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 
 /** 44px tall on phones so footer links are easy to tap. */
@@ -144,12 +144,20 @@ export function SiteFooter() {
               <LinkedInIcon /> LinkedIn
             </a>
             <a
+              href={PYPI_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
+            >
+              PyPI
+            </a>
+            <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
             >
-              <GitHubIcon /> syrx24/SYRX
+              <GitHubIcon /> syrx24/Syrx
             </a>
           </div>
         </div>

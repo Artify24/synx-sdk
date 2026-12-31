@@ -115,7 +115,7 @@ def refund_customer(customer_id: str, amount: float) -> str:
 
 async def main():
     agent = (
-        Syrx(name="billing-agent", api_key=os.environ["AEGIS_API_KEY"])
+        Syrx(name="billing-agent", api_key=os.environ["SYRX_API_KEY"])
         .with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
         .with_tools([lookup_invoice, refund_customer])
         .with_budget(max_tool_calls=20, max_total_tokens=100_000)
@@ -150,10 +150,18 @@ if __name__ == "__main__":
     content: (
       <div className="flex flex-col gap-5">
         <p className="type-body text-body">
-          <code className="type-mono text-ink">syrx-security-sdk</code> supports Python 3.10 through
-          3.14. On first <code className="type-mono text-ink">initialize()</code>, Syrx downloads
-          and SHA-256 verifies its local quantized Qwen 0.5B MicroBrain GGUF model, or you can
-          pre-warm it in container builds.
+          <a
+            href="https://pypi.org/project/syrx-security-sdk/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-hairline underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+          >
+            <code className="type-mono text-ink">syrx-security-sdk</code>
+          </a>{" "}
+          supports Python 3.10 through 3.14. On first{" "}
+          <code className="type-mono text-ink">initialize()</code>, Syrx downloads and SHA-256
+          verifies its local quantized MicroBrain GGUF model, or you can pre-warm it in container
+          builds.
         </p>
 
         <CodePanel
@@ -378,7 +386,7 @@ Syrx("ollama-bot", api_key="agk_...").with_provider(OllamaProvider(model_id="lla
 from syrx import Syrx, OpenAIProvider
 
 agent = (
-    Syrx("prod-cluster-agent", api_key=os.environ["AEGIS_API_KEY"])
+    Syrx("prod-cluster-agent", api_key=os.environ["SYRX_API_KEY"])
     .with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
     .with_budget(max_tool_calls=50, max_executions=20, window_seconds=3600)
     .with_state_backend("redis", url=os.environ["REDIS_URL"])
@@ -450,7 +458,7 @@ protect(guard)
           The Syrx Proxy exposes an OpenAI-compatible{" "}
           <code className="type-mono text-ink">POST /v1/chat/completions</code> endpoint at{" "}
           <code className="type-mono text-ink">{PROXY_BASE_URL}</code>. Swap your base URL and
-          include your project key in <code className="type-mono text-ink">X-Aegis-Key</code>.
+          include your project key in <code className="type-mono text-ink">X-Syrx-Key</code>.
         </p>
 
         <CodePanel
@@ -459,9 +467,9 @@ protect(guard)
           copyLabel="Copy cURL command"
           code={`curl -X POST ${PROXY_BASE_URL}/v1/chat/completions \\
   -H "Authorization: Bearer $OPENAI_API_KEY" \\
-  -H "X-Aegis-Key: $AEGIS_API_KEY" \\
-  -H "X-Aegis-Provider: openai" \\
-  -H "X-Aegis-Mode: enforce" \\
+  -H "X-Syrx-Key: $SYRX_API_KEY" \\
+  -H "X-Syrx-Provider: openai" \\
+  -H "X-Syrx-Mode: enforce" \\
   -H "Content-Type: application/json" \\
   -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Hello"}]}'`}
         />
@@ -477,9 +485,9 @@ client = OpenAI(
     api_key=os.environ["OPENAI_API_KEY"],
     base_url="${PROXY_BASE_URL}/v1",
     default_headers={
-        "X-Aegis-Key": os.environ["AEGIS_API_KEY"],
-        "X-Aegis-Provider": "openai",  # openai | groq | nvidia | ollama | anthropic
-        "X-Aegis-Mode": "enforce",     # or "monitor" for shadow rollouts
+        "X-Syrx-Key": os.environ["SYRX_API_KEY"],
+        "X-Syrx-Provider": "openai",  # openai | groq | nvidia | ollama | anthropic
+        "X-Syrx-Mode": "enforce",     # or "monitor" for shadow rollouts
     },
 )
 
@@ -499,9 +507,9 @@ const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
   baseURL: "${PROXY_BASE_URL}/v1",
   defaultHeaders: {
-    "X-Aegis-Key": process.env.AEGIS_API_KEY!,
-    "X-Aegis-Provider": "openai",
-    "X-Aegis-Mode": "enforce",
+    "X-Syrx-Key": process.env.SYRX_API_KEY!,
+    "X-Syrx-Provider": "openai",
+    "X-Syrx-Mode": "enforce",
   },
 })
 
@@ -533,11 +541,11 @@ const res = await client.chat.completions.create({
             </thead>
             <tbody className="divide-y divide-hairline text-body">
               {[
-                ["X-Aegis-Key", "Yes", "Your Syrx project API key (hashed in cache)."],
+                ["X-Syrx-Key", "Yes", "Your Syrx project API key (hashed in cache)."],
                 ["Authorization", "Yes", "Bearer token for your upstream LLM provider."],
-                ["X-Aegis-Provider", "No", "openai, groq, nvidia, ollama, or anthropic."],
+                ["X-Syrx-Provider", "No", "openai, groq, nvidia, ollama, or anthropic."],
                 ["X-Aegis-Upstream-Url", "No", "Custom HTTPS upstream URL (SSRF-validated)."],
-                ["X-Aegis-Mode", "No", "enforce (default) or monitor (shadow alerts)."],
+                ["X-Syrx-Mode", "No", "enforce (default) or monitor (shadow alerts)."],
                 ["X-Aegis-Agent-Id", "No", "Explicit agent ID for per-agent policies & metrics."],
                 ["X-Aegis-Swarm-Id", "No", "Shared swarm ID for cross-agent IFC taint tracking."],
                 ["X-Aegis-Approval-Receipt", "No", "Signed Ed25519 approval receipt JSON to resume a held call."],
@@ -556,7 +564,7 @@ const res = await client.chat.completions.create({
           <div className="rounded-[12px] bg-surface-2 p-4 ring-1 ring-hairline">
             <h4 className="type-small font-semibold text-ink">Monitor (shadow) response headers</h4>
             <p className="mt-1 type-small text-muted-ink">
-              When <code className="type-mono text-ink">X-Aegis-Mode: monitor</code> is set,
+              When <code className="type-mono text-ink">X-Syrx-Mode: monitor</code> is set,
               requests pass through while returning{" "}
               <code className="type-mono text-ink">x-aegis-shadow-alerts</code> and{" "}
               <code className="type-mono text-ink">x-aegis-shadow-alert-summary</code>.

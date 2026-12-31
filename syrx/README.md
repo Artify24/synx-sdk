@@ -1,11 +1,11 @@
 # Syrx Security SDK (`syrx-security-sdk`)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/syrx24/SYRX/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/syrx24/Syrx/blob/main/LICENSE)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://pypi.org/project/syrx-security-sdk/)
 
 Runtime security firewall, tool governance, and policy enforcement for Python & LangGraph AI agents.
 
-> **Package architecture in `2.2.0`:** `syrx-security-sdk` ships as a pure-Python wheel (`py3-none-any`) plus source distribution (`.tar.gz`) for Linux, macOS, and Windows across Python `3.10–3.14`. Local security classification uses **SYRX Mark-32** (Hugging Face: `artify24/syrx-mark-2`, `Q4_K_M` GGUF) served by the prebuilt `llama-server` binary (auto-downloaded once for Windows, Ubuntu, and macOS, or pre-fetched with `syrx-download-models`) with overlapping sliding-window scanning, pre-execution argument/SQL/sensitive-column validation, default tool-call budget caps, out-of-band dashboard HITL approvals (`hitl_mode="dashboard"`), and asymmetric **Ed25519** action-bound receipts.
+> **Package architecture in `2.2.5`:** `syrx-security-sdk` ships as a pure-Python wheel (`py3-none-any`) plus source distribution (`.tar.gz`) for Linux, macOS, and Windows across Python `3.10–3.14`. Local security classification uses **SYRX Mark-32** (Hugging Face: `artify24/syrx-mark-2`, `Q4_K_M` GGUF) served by the prebuilt `llama-server` binary (auto-downloaded once for Windows, Ubuntu, and macOS, or pre-fetched with `syrx-download-models`) with overlapping sliding-window scanning, pre-execution argument/SQL/sensitive-column validation, default tool-call budget caps, out-of-band dashboard HITL approvals (`hitl_mode="dashboard"`), and asymmetric **Ed25519** action-bound receipts.
 
 ---
 
@@ -31,11 +31,11 @@ pip install "syrx-security-sdk[all]"          # All optional planner providers
 
 ### Local Model Weights (One-Time Auto-Download & Verification)
 
-On first `Aegis.initialize()` (or via the `syrx-download-models` CLI), `MicroBrainEngine` resolves and verifies **SYRX Mark-32** (`artify24/syrx-mark-2`, quantized `Q4_K_M` GGUF — `kev-0.8b-aegis-q4_k_m.gguf`, `534,707,168` bytes, SHA-256 `a3f73dffe734d421dc3b0391e5c4b6f8d47111c982a5a1a56a416d83e75e3bba`):
+On first `Syrx.initialize()` (or via the `syrx-download-models` CLI), `MicroBrainEngine` resolves and verifies **SYRX Mark-32** (`artify24/syrx-mark-2`, quantized `Q4_K_M` GGUF — `syrx-mark-32.gguf`, `534,707,168` bytes):
 
 1. Explicit `model_path` / `model_dir` argument (when provided)
 2. `$AEGIS_MODELS_DIR` (explicit override / air-gapped shared cache directory)
-3. `aegis/packages/brain/models/` (editable/repository checkout)
+3. `syrx/packages/brain/models/` (editable/repository checkout)
 4. Cross-platform OS user cache (downloaded once from HuggingFace under cross-process locking + atomic replace):
    - **Windows:** `%LOCALAPPDATA%\aegis\models`
    - **macOS:** `~/Library/Caches/aegis/models`
@@ -44,13 +44,13 @@ On first `Aegis.initialize()` (or via the `syrx-download-models` CLI), `MicroBra
 Useful controls:
 - **Pre-download or verify in Docker / CI:** `syrx-download-models [--check|--force|--dir PATH|--json]`
 - **Disable auto-download (strict offline/air-gapped hosts):** set `AEGIS_AUTO_DOWNLOAD=0` or `AEGIS_OFFLINE=1`
-- **Fail-fast startup exceptions:** Missing the `llama-server` binary, missing model weights, or SHA-256/size mismatches raise `BrainDependencyError`, `LocalModelUnavailableError`, `ModelDownloadError`, or `ModelIntegrityError` directly at `Aegis.initialize()` (never silently per prompt, with no rules-only fallback).
+- **Fail-fast startup exceptions:** Missing the `llama-server` binary, missing model weights, or SHA-256/size mismatches raise `BrainDependencyError`, `LocalModelUnavailableError`, `ModelDownloadError`, or `ModelIntegrityError` directly at `Syrx.initialize()` (never silently per prompt, with no rules-only fallback).
 
 ---
 
 ## Quick Start
 
-### 1. Builder API (`Aegis`)
+### 1. Builder API (`Syrx`)
 
 ```python
 import asyncio
@@ -79,7 +79,7 @@ except PromptValidationError as exc:
 
 ### 2. Async Proxy Wrapper (`protect(agent)`)
 
-In `2.1.0+`, `protect()` accepts configured `Aegis` instances only and returns a thin async proxy delegating directly to `agent.run(...)` so all security layers (Layer 1, Layer 2, IFC, memory validation, budgets, HITL, and execution stores) apply:
+In `2.1.0+`, `protect()` accepts configured `Syrx` instances only and returns a thin async proxy delegating directly to `agent.run(...)` so all security layers (Layer 1, Layer 2, IFC, memory validation, budgets, HITL, and execution stores) apply:
 
 ```python
 from syrx import Syrx, OpenAIProvider, protect
@@ -91,7 +91,7 @@ agent = (
 )
 guarded = protect(agent)
 
-# await guarded.arun("...")  # runs the full protected Aegis pipeline
+# await guarded.arun("...")  # runs the full protected Syrx pipeline
 ```
 
 Passing raw callables or using `@protect` as a function decorator raises `AegisError`.
@@ -177,7 +177,7 @@ Structured ExecutionReport (local JSON store + optional scrubbed cloud telemetry
 
 ## Telemetry & Privacy Disclosure
 
-Importing `aegis` has **no side effects** at import time: it does not load `.env` files, alter environment variables, filter global warnings, or silence third-party loggers.
+Importing `syrx` has **no side effects** at import time: it does not load `.env` files, alter environment variables, filter global warnings, or silence third-party loggers.
 
 - **Local execution logs:** `JsonExecutionStore` writes scrubbed audit JSON reports to disk when configured.
 - **Optional cloud telemetry:** `AegisCloudExecutionStore` does **not** transmit data unless an API key (`AEGIS_PROJECT_KEY`, `AEGIS_API_KEY`, or `api_key=...`) is provided. When active, reports pass through `scrub_sensitive_telemetry()` (regex + field-name scrubbing and truncation of long prompts/plans) before non-blocking background upload to `https://api.syrx.tech`. Set `AEGIS_TELEMETRY_ENABLED=false` to opt out even if an API key is present in the environment.
@@ -195,8 +195,8 @@ Importing `aegis` has **no side effects** at import time: it does not load `.env
 ## Development & Verification
 
 ```bash
-git clone https://github.com/syrx24/SYRX.git
-cd aegis-sdk/aegis
+git clone https://github.com/syrx24/Syrx.git
+cd Syrx
 python -m pip install -e ".[dev]"
 ruff check packages scripts tests
 pytest tests/unit -m "not real_model" -q
@@ -208,6 +208,6 @@ Test results and release verification run in GitHub Actions across Ubuntu, macOS
 
 ## Links & License
 
-- **Repository:** https://github.com/syrx24/SYRX
-- **Issues & Security Reports:** https://github.com/syrx24/SYRX/issues
-- **License:** MIT ([LICENSE](https://github.com/syrx24/SYRX/blob/main/LICENSE))
+- **Repository:** https://github.com/syrx24/Syrx
+- **Issues & Security Reports:** https://github.com/syrx24/Syrx/issues
+- **License:** MIT ([LICENSE](https://github.com/syrx24/Syrx/blob/main/LICENSE))

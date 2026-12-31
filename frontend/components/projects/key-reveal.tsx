@@ -25,7 +25,7 @@ export function KeyReveal({ rawKey }: { rawKey: string }) {
       </div>
       <p className="type-small text-muted-ink">
         This is the only time the full key is shown. Store it where your agent runs, as{" "}
-        <span className="type-mono text-ink">AEGIS_API_KEY</span>. If you lose it, rotate the key to get a new one.
+        <span className="type-mono text-ink">SYRX_API_KEY</span>. If you lose it, rotate the key to get a new one.
       </p>
     </div>
   )

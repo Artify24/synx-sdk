@@ -1,5 +1,5 @@
 {
-  "version": "2.2.3",
+  "version": "2.2.5",
   "model_name": "kev-0.8b-aegis",
   "base_model": "Qwen/Qwen3.5-0.8B-Base",
   "base_adapter": "jaredpalmer/kev-0.8b",

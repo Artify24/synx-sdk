@@ -70,8 +70,8 @@ protect(guard)  # wraps existing prompts, tools & outputs
     installTitle: "cURL (monitor or enforce)",
     install: `curl -X POST https://your-syrx-proxy/v1/chat/completions \\
   -H "Authorization: Bearer $OPENAI_API_KEY" \\
-  -H "X-Aegis-Key: $AEGIS_API_KEY" \\
-  -H "X-Aegis-Mode: enforce" \\
+  -H "X-Syrx-Key: $SYRX_API_KEY" \\
+  -H "X-Syrx-Mode: enforce" \\
   -H "Content-Type: application/json" \\
   -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Hello"}]}'`,
     codeTitle: "client.ts",
@@ -82,9 +82,9 @@ const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
   baseURL: "https://your-syrx-proxy/v1",
   defaultHeaders: {
-    "X-Aegis-Key": process.env.AEGIS_API_KEY!,
-    "X-Aegis-Provider": "openai", // openai | groq | nvidia | ollama | anthropic
-    "X-Aegis-Mode": "enforce",    // or "monitor" for shadow testing
+    "X-Syrx-Key": process.env.SYRX_API_KEY!,
+    "X-Syrx-Provider": "openai", // openai | groq | nvidia | ollama | anthropic
+    "X-Syrx-Mode": "enforce",    // or "monitor" for shadow testing
   },
 })
 
