@@ -108,7 +108,8 @@ print(json.dumps({
         for k, v in os.environ.items()
         if not k.startswith(("TRANSFORMERS_", "AEGIS_", "GROQ_API_KEY"))
     }
-    clean_env["PYTHONPATH"] = str(REPO_ROOT)
+    if (REPO_ROOT / "syrx").is_dir():
+        clean_env["PYTHONPATH"] = str(REPO_ROOT)
 
     proc = subprocess.run(
         [sys.executable, "-c", script],

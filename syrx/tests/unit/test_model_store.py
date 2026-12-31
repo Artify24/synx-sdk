@@ -363,7 +363,8 @@ assert Path(res).read_bytes() == payload
         )
 
         env = dict(os.environ)
-        env["PYTHONPATH"] = aegis_parent
+        if (Path(aegis_parent) / "syrx").is_dir():
+            env["PYTHONPATH"] = aegis_parent
 
         procs = [
             subprocess.Popen(
