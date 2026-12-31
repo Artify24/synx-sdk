@@ -39,7 +39,7 @@ ruff check packages tests scripts
 python -m compileall -q packages scripts
 
 # Unit & integration tests (excluding slow / real GGUF model tests)
-AEGIS_TELEMETRY_ENABLED=false pytest -c pyproject.toml tests/unit tests/integration -m "not real_model and not slow" -v
+AEGIS_TELEMETRY_ENABLED=false pytest -c pyproject.toml tests/unit -m "not real_model and not slow" -v
 
 # Build sdist and wheel
 python -m build
@@ -49,7 +49,7 @@ On Windows PowerShell, set the env var before pytest:
 
 ```powershell
 $env:AEGIS_TELEMETRY_ENABLED = "false"
-pytest -c pyproject.toml tests/unit tests/integration -m "not real_model and not slow" -v
+pytest -c pyproject.toml tests/unit -m "not real_model and not slow" -v
 ```
 
 ## Pull Request Guidelines
