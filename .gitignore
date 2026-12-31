@@ -7,7 +7,7 @@ __pycache__/
 build/
 dist/
 build_obf/
-aegis/build_obf/
+syrx/build_obf/
 wheel_build/
 pkg_build/
 *.egg-info/
@@ -83,9 +83,12 @@ CHANGELOG.md
 aegis_qwen_brain_colab.ipynb
 aegis_kev_brain_colab.ipynb
 
-# Keep only packages/ and tests/ inside aegis/ on GitHub
-aegis/*
-!aegis/packages/
-!aegis/tests/
+# Keep SDK packaging files tracked while ignoring local artifacts inside syrx/
+syrx/aegis_audit/
+syrx/check_nb*.py
+syrx/.env*
+syrx/dist/
+syrx/build/
+syrx/*.egg-info/
 
 

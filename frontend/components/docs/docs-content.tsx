@@ -65,7 +65,7 @@ const SECTIONS: DocSection[] = [
             {
               step: "2",
               title: "Install the SDK",
-              text: "Install aegis-security-sdk with your LLM provider extra.",
+              text: "Install syrx-security-sdk with your LLM provider extra.",
             },
             {
               step: "3",
@@ -101,7 +101,7 @@ OPENAI_API_KEY=sk-proj-...`}
           code={`import asyncio
 import os
 from langchain_core.tools import tool
-from aegis import Aegis, OpenAIProvider, protect
+from syrx import Syrx, OpenAIProvider, protect
 
 @tool
 def lookup_invoice(invoice_id: str) -> str:
@@ -115,7 +115,7 @@ def refund_customer(customer_id: str, amount: float) -> str:
 
 async def main():
     agent = (
-        Aegis(name="billing-agent", api_key=os.environ["AEGIS_API_KEY"])
+        Syrx(name="billing-agent", api_key=os.environ["AEGIS_API_KEY"])
         .with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
         .with_tools([lookup_invoice, refund_customer])
         .with_budget(max_tool_calls=20, max_total_tokens=100_000)
@@ -135,7 +135,7 @@ if __name__ == "__main__":
           <strong className="font-medium text-ink">Self-hosted backend?</strong> Set{" "}
           <code className="type-mono text-ink">AEGIS_BACKEND_URL=https://api.yourdomain.com</code> or
           pass <code className="type-mono text-ink">backend_url=&quot;...&quot;</code> to{" "}
-          <code className="type-mono text-ink">Aegis(...)</code>.
+          <code className="type-mono text-ink">Syrx(...)</code>.
         </p>
       </div>
     ),
@@ -146,11 +146,11 @@ if __name__ == "__main__":
     category: "getting-started",
     badge: "Install",
     description:
-      "Install aegis-security-sdk (Python 3.10–3.14), provider extras, and pre-warm local MicroBrain weights.",
+      "Install syrx-security-sdk (Python 3.10–3.14), provider extras, and pre-warm local MicroBrain weights.",
     content: (
       <div className="flex flex-col gap-5">
         <p className="type-body text-body">
-          <code className="type-mono text-ink">aegis-security-sdk</code> supports Python 3.10 through
+          <code className="type-mono text-ink">syrx-security-sdk</code> supports Python 3.10 through
           3.14. On first <code className="type-mono text-ink">initialize()</code>, Syrx downloads
           and SHA-256 verifies its local quantized Qwen 0.5B MicroBrain GGUF model, or you can
           pre-warm it in container builds.
@@ -161,24 +161,24 @@ if __name__ == "__main__":
           prompt
           copyLabel="Copy install commands"
           code={`# Core SDK
-pip install aegis-security-sdk
+pip install syrx-security-sdk
 
 # With specific LLM providers
-pip install "aegis-security-sdk[openai,groq]"
-pip install "aegis-security-sdk[anthropic,google,nvidia,huggingface]"
+pip install "syrx-security-sdk[openai,groq]"
+pip install "syrx-security-sdk[anthropic,google,nvidia,huggingface]"
 
 # Multi-node scaling (Redis + Postgres LangGraph checkpointer)
-pip install "aegis-security-sdk[distributed]"
+pip install "syrx-security-sdk[distributed]"
 
 # Air-gapped GGUF shard wheel
-pip install "aegis-security-sdk[shards]"`}
+pip install "syrx-security-sdk[shards]"`}
         />
 
         <CodePanel
           title="Container / CI pre-download"
           prompt
           copyLabel="Copy model setup"
-          code={`aegis-download-models
+          code={`syrx-download-models
 
 # Optional air-gapped overrides
 export AEGIS_MODELS_DIR=/opt/aegis/models
@@ -306,17 +306,17 @@ if res.status == "PARKED":
           title="modes.py"
           mono
           copyLabel="Copy modes example"
-          code={`from aegis import Aegis
+          code={`from syrx import Syrx
 
 prod_agent = (
-    Aegis("prod-agent", api_key="agk_live_...", mode="enforce")
+    Syrx("prod-agent", api_key="agk_live_...", mode="enforce")
     .with_policy([
         "Never share internal database credentials.",
         "Require approval for refunds above $500.",
     ])
 )
 
-shadow_agent = Aegis("shadow-agent", api_key="agk_live_...", mode="monitor")`}
+shadow_agent = Syrx("shadow-agent", api_key="agk_live_...", mode="monitor")`}
         />
       </div>
     ),
@@ -333,8 +333,8 @@ shadow_agent = Aegis("shadow-agent", api_key="agk_live_...", mode="monitor")`}
         title="providers.py"
         mono
         copyLabel="Copy provider examples"
-        code={`from aegis import (
-    Aegis,
+        code={`from syrx import (
+    Syrx,
     OpenAIProvider,
     GroqProvider,
     AnthropicProvider,
@@ -344,13 +344,13 @@ shadow_agent = Aegis("shadow-agent", api_key="agk_live_...", mode="monitor")`}
     OllamaProvider,
 )
 
-Aegis("openai-bot", api_key="agk_...").with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
-Aegis("groq-bot", api_key="agk_...").with_provider(GroqProvider(model_id="llama-3.3-70b-versatile"))
-Aegis("claude-bot", api_key="agk_...").with_provider(AnthropicProvider(model_id="claude-3-5-sonnet-20241022"))
-Aegis("gemini-bot", api_key="agk_...").with_provider(GeminiProvider(model_id="gemini-2.5-flash"))
-Aegis("nvidia-bot", api_key="agk_...").with_provider(NVIDIAProvider(model_id="meta/llama-3.3-70b-instruct"))
-Aegis("hf-bot", api_key="agk_...").with_provider(HuggingFaceProvider(model_id="meta-llama/Llama-3.3-70B-Instruct"))
-Aegis("ollama-bot", api_key="agk_...").with_provider(OllamaProvider(model_id="llama3", base_url="http://localhost:11434/v1"))`}
+Syrx("openai-bot", api_key="agk_...").with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
+Syrx("groq-bot", api_key="agk_...").with_provider(GroqProvider(model_id="llama-3.3-70b-versatile"))
+Syrx("claude-bot", api_key="agk_...").with_provider(AnthropicProvider(model_id="claude-3-5-sonnet-20241022"))
+Syrx("gemini-bot", api_key="agk_...").with_provider(GeminiProvider(model_id="gemini-2.5-flash"))
+Syrx("nvidia-bot", api_key="agk_...").with_provider(NVIDIAProvider(model_id="meta/llama-3.3-70b-instruct"))
+Syrx("hf-bot", api_key="agk_...").with_provider(HuggingFaceProvider(model_id="meta-llama/Llama-3.3-70B-Instruct"))
+Syrx("ollama-bot", api_key="agk_...").with_provider(OllamaProvider(model_id="llama3", base_url="http://localhost:11434/v1"))`}
       />
     ),
   },
@@ -375,10 +375,10 @@ Aegis("ollama-bot", api_key="agk_...").with_provider(OllamaProvider(model_id="ll
           mono
           copyLabel="Copy distributed setup"
           code={`import os
-from aegis import Aegis, OpenAIProvider
+from syrx import Syrx, OpenAIProvider
 
 agent = (
-    Aegis("prod-cluster-agent", api_key=os.environ["AEGIS_API_KEY"])
+    Syrx("prod-cluster-agent", api_key=os.environ["AEGIS_API_KEY"])
     .with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
     .with_budget(max_tool_calls=50, max_executions=20, window_seconds=3600)
     .with_state_backend("redis", url=os.environ["REDIS_URL"])
@@ -424,10 +424,10 @@ agent = (
           mono
           copyLabel="Copy wrapper code"
           code={`from openai import OpenAI
-from aegis import Aegis, protect
+from syrx import Syrx, protect
 
 client = OpenAI()
-guard = Aegis(name="support-wrapper", mode="enforce")
+guard = Syrx(name="support-wrapper", mode="enforce")
 protect(guard)
 
 # Keep your existing orchestration loop and tool functions.

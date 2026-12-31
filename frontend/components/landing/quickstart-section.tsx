@@ -27,12 +27,12 @@ const MODES: IntegrationMode[] = [
     label: "SDK",
     tagline: "Full governed agent with dynamic tooling, plain-English rules, budgets, and HITL approvals.",
     installTitle: "Terminal",
-    install: "pip install aegis-security-sdk",
+    install: "pip install syrx-security-sdk",
     codeTitle: "agent.py",
-    code: `from aegis import Aegis, OpenAIProvider
+    code: `from syrx import Syrx, OpenAIProvider
 
 agent = (
-    Aegis(name="billing-agent", mode="enforce")
+    Syrx(name="billing-agent", mode="enforce")
     .with_provider(OpenAIProvider(model_id="gpt-4o-mini"))
     .with_tools([lookup_customer, refund_payment])  # dynamic minimization
     .with_policy("Refunds over $500 need approval from finance")
@@ -49,13 +49,13 @@ async with agent:
     label: "Wrapper",
     tagline: "Drop Syrx around your existing LLM client or tool runner — no agent rewrite required.",
     installTitle: "Terminal",
-    install: 'pip install "aegis-security-sdk[openai]"',
+    install: 'pip install "syrx-security-sdk[openai]"',
     codeTitle: "wrapper.py",
     code: `from openai import OpenAI
-from aegis import Aegis, protect
+from syrx import Syrx, protect
 
 client = OpenAI()
-guard = Aegis(name="support-wrapper", mode="enforce")
+guard = Syrx(name="support-wrapper", mode="enforce")
 protect(guard)  # wraps existing prompts, tools & outputs
 
 # Keep your existing orchestration loop and tool functions.

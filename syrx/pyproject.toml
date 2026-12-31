@@ -1,0 +1,131 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "syrx-security-sdk"
+dynamic = ["version"]
+description = "Syrx AI Security & Governance SDK — local MicroBrain defense-in-depth for AI agents"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10, <3.15"
+keywords = ["ai", "security", "llm", "agents", "guardrails", "prompt-injection", "governance"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "langchain-core>=0.3.0",
+    "langgraph>=0.2.0",
+    "pydantic>=2.0.0",
+    "httpx>=0.27.0",
+    "numpy>=1.24.0",
+    "cryptography>=42.0",
+    "huggingface_hub>=0.23",
+    "filelock>=3.13",
+    "typing-extensions>=4.5.0; python_version < '3.11'",
+]
+
+[project.urls]
+Homepage = "https://github.com/syrx24/SYRX"
+Repository = "https://github.com/syrx24/SYRX"
+Issues = "https://github.com/syrx24/SYRX/issues"
+Changelog = "https://github.com/syrx24/SYRX/releases"
+Documentation = "https://github.com/syrx24/SYRX#readme"
+
+[project.optional-dependencies]
+distributed = [
+    "redis>=5.0.0",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "psycopg[binary]>=3.1.0",
+]
+groq = ["langchain-groq>=0.2.0"]
+openai = ["langchain-openai>=0.2.0"]
+anthropic = ["langchain-anthropic>=0.3.0"]
+google = ["langchain-google-genai>=2.0.0"]
+nvidia = ["langchain-nvidia-ai-endpoints>=0.3.0"]
+huggingface = ["langchain-huggingface>=0.1.0"]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "ruff>=0.5",
+    "build>=1.2",
+    "twine>=5.0",
+    "python-dotenv>=1.0.0",
+    "typing-extensions>=4.5.0; python_version < '3.11'",
+]
+all = [
+    "syrx-security-sdk[groq]",
+    "syrx-security-sdk[openai]",
+    "syrx-security-sdk[anthropic]",
+    "syrx-security-sdk[google]",
+    "syrx-security-sdk[nvidia]",
+    "syrx-security-sdk[huggingface]",
+]
+
+[project.scripts]
+syrx-download-models = "syrx.packages.brain.model_store:cli_download"
+
+[tool.setuptools]
+package-dir = {"syrx" = "."}
+packages = [
+    "syrx",
+    "syrx.packages",
+    "syrx.packages.brain",
+    "syrx.packages.governance",
+    "syrx.packages.hitl",
+    "syrx.packages.integrations",
+    "syrx.packages.internal",
+    "syrx.packages.layers",
+    "syrx.packages.layers.layer1",
+    "syrx.packages.layers.layer1.stages",
+    "syrx.packages.layers.layer2",
+    "syrx.packages.layers.layer5",
+    "syrx.packages.memory",
+    "syrx.packages.memory.adapters",
+    "syrx.packages.observability",
+    "syrx.packages.policy",
+    "syrx.packages.runtime",
+    "syrx.packages.runtime.events",
+    "syrx.packages.runtime.hooks",
+    "syrx.packages.runtime.kernel",
+    "syrx.packages.runtime.managers",
+    "syrx.packages.runtime.nodes",
+    "syrx.packages.runtime.stores",
+]
+
+[tool.setuptools.dynamic]
+version = {attr = "syrx._version.__version__"}
+
+[tool.setuptools.package-data]
+"syrx.packages.brain" = ["models/manifest.json", "models/labels.json"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.gguf", "*.onnx", "*.bin", "*.pyc", "*.pyo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".."]
+markers = [
+    "slow: long-running tests (full red-team corpus)",
+    "real_model: tests requiring the retrained Colab GGUF model on disk",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "build", "build_obf", "dist", "__pycache__"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82", "F811", "E711", "E712", "E713", "E714", "E721"]

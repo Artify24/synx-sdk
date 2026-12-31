@@ -132,7 +132,7 @@ export function SiteFooter() {
       <div className="shell">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline py-6">
           <p className="type-small text-muted-ink">
-            © 2026 Artify24. MIT licensed.
+            © 2026 Syrx. MIT licensed.
           </p>
           <div className="flex flex-wrap items-center gap-5">
             <a
@@ -149,7 +149,7 @@ export function SiteFooter() {
               rel="noreferrer"
               className="inline-flex items-center gap-2 type-small text-muted-ink transition-colors hover:text-ink max-md:min-h-11"
             >
-              <GitHubIcon /> Artify24/synx-sdk
+              <GitHubIcon /> syrx24/SYRX
             </a>
           </div>
         </div>

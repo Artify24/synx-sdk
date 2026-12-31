@@ -672,7 +672,7 @@ Aegis integrates with Python/LangGraph agents through two primary entry points (
 
 ### 15.1 Builder API (`Aegis`)
 
-`Aegis(...)` constructs the full security control plane around a compiled LangGraph execution graph (`build_agent_graph` + `RuntimeKernel`), wiring:
+`Syrx(...)` constructs the full security control plane around a compiled LangGraph execution graph (`build_agent_graph` + `RuntimeKernel`), wiring:
 - Planner LLM provider (`OpenAIProvider`, `GroqProvider`, `AnthropicProvider`, `GeminiProvider`, `NVIDIAProvider`, `OllamaProvider`, `HuggingFaceProvider`, `LocalSecurityGatewayProvider`)
 - Registered tools (`ToolRegistry`), Layer 1 firewall, Layer 2 validators, Layer 3 budgets/timeouts/kill switch, Layer 5 sanitizer, and optional `ExecutionStore` telemetry.
 
@@ -684,7 +684,7 @@ In `2.1.0+`, `aegis.protect(agent)` accepts configured `Aegis` instances and ret
 
 ```python
 # Aegis instance (unchanged)
-agent = Aegis().with_provider("gpt-4o").with_policy("finance-strict")
+agent = Syrx().with_provider("gpt-4o").with_policy("finance-strict")
 protected = protect(agent)
 
 # Raw callable with full config (NEW)
@@ -864,7 +864,7 @@ This section is the **honest assessment** for security reviewers.
 ## 19. Dependency Stack & Supply-Chain Surface
 
 ```
-Core SDK Dependencies (`pip install aegis-security-sdk` -> `py3-none-any` wheel + sdist):
+Core SDK Dependencies (`pip install syrx-security-sdk` -> `py3-none-any` wheel + sdist):
 +-- langgraph >= 0.2.0           <- Agent orchestration graph
 +-- langchain-core >= 0.3.0      <- Tool/message abstractions
 +-- pydantic >= 2.0.0            <- Schema validation
@@ -921,9 +921,9 @@ Backend Control Plane (`backend/`):
 Initialize Aegis once with a declarative wildcard policy file and wrap your existing LLM or tool runner with `data_mode="metadata_only"` by default (no raw prompts, args, or outputs sent to the backend):
 
 ```python
-from aegis import Aegis
+from syrx import Syrx
 
-aegis = Aegis.init(
+aegis = Syrx.init(
     policy_file="aegis.policy.json",  # wildcard rules: "*", "finance-*"
     data_mode="metadata_only",        # default: hashes/IDs/timings only in cloud
     mode="enforce",                   # "enforce" | "shadow"
@@ -940,12 +940,12 @@ aegis.flush()  # guarantees durable outbox upload before exit
 ### Option B — Classic Agent Builder (Full Control)
 
 ```python
-from aegis import Aegis
+from syrx import Syrx
 
 async def main():
     # 1. Initialize Aegis with local security brain and a planner provider
     agent = (
-        Aegis(name="my-secure-agent", mode="enforce")
+        Syrx(name="my-secure-agent", mode="enforce")
         .with_provider("gpt-4o")                    # String provider shortcut
         .with_tools([github_list_prs, db_query])
         .with_policy("finance-strict")              # Built-in policy preset
@@ -970,7 +970,7 @@ async def main():
 Wrap any existing callable (LangChain, AutoGen, custom) with full security:
 
 ```python
-from aegis import protect
+from syrx import protect
 
 # Legacy: wrap any callable with full config
 @protect(
@@ -984,7 +984,7 @@ def my_agent(prompt: str) -> str:
     return llm.invoke(prompt)
 
 # Or wrap an Aegis instance
-agent = Aegis(name="my-agent").with_provider("groq-qwen").with_policy("pii-protection")
+agent = Syrx(name="my-agent").with_provider("groq-qwen").with_policy("pii-protection")
 protected = protect(agent)
 result = await protected.arun("Send quarterly report to CFO")
 ```
@@ -998,13 +998,13 @@ result = await protected.arun("Send quarterly report to CFO")
 Use human-readable strings instead of importing provider classes:
 
 ```python
-agent = Aegis().with_provider("gpt-4o")
-agent = Aegis().with_provider("gpt-4o-mini")
-agent = Aegis().with_provider("claude-3-5-sonnet")
-agent = Aegis().with_provider("gemini-2.0-flash")
-agent = Aegis().with_provider("groq-qwen")
-agent = Aegis().with_provider("ollama-llama3")
-agent = Aegis().with_provider("nvidia-llama")
+agent = Syrx().with_provider("gpt-4o")
+agent = Syrx().with_provider("gpt-4o-mini")
+agent = Syrx().with_provider("claude-3-5-sonnet")
+agent = Syrx().with_provider("gemini-2.0-flash")
+agent = Syrx().with_provider("groq-qwen")
+agent = Syrx().with_provider("ollama-llama3")
+agent = Syrx().with_provider("nvidia-llama")
 
 # Available: gpt-4o, gpt-4o-mini, claude-3-5-sonnet, gemini-2.0-flash,
 # groq-qwen, ollama-llama3, nvidia-llama
@@ -1016,7 +1016,7 @@ One-liner compliance presets for common domains:
 
 ```python
 agent = (
-    Aegis()
+    Syrx()
     .with_provider("gpt-4o")
     .with_policy("finance-strict")      # PCI, payments, transfers
     .with_policy("pii-protection")      # SSN, credit cards, API keys
@@ -1046,7 +1046,7 @@ protected = protect(
 )
 
 # With Aegis instance (unchanged)
-agent = Aegis().with_provider("groq-qwen").with_policy("pii-protection")
+agent = Syrx().with_provider("groq-qwen").with_policy("pii-protection")
 protected = protect(agent)
 ```
 

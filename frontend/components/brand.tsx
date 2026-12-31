@@ -103,6 +103,6 @@ export function LinkedInIcon({ className, ...props }: React.SVGProps<SVGSVGEleme
   )
 }
 
-export const REPO_URL = "https://github.com/Artify24/synx-sdk"
+export const REPO_URL = "https://github.com/syrx24/SYRX"
 export const LINKEDIN_URL = "https://www.linkedin.com/company/syrxai/"
 export const CONTACT_EMAIL = "syrx24@gmail.com"

@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+*.dll
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Packaging & build
+build/
+dist/
+*.egg-info/
+build_obf/
+uv.lock
+
+# Secrets & local files
+.env
+.env*
+!.env.example
+*creds*
+*.pem
+*.key
+
+# Model weights & local audit logs
+*.gguf
+*.onnx
+*.bin
+aegis_audit/
+syrx_audit/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

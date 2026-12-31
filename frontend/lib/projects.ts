@@ -1,7 +1,7 @@
 /**
  * Project settings the dashboard offers, and the SDK snippets that connect an
  * agent to a project. Provider classes and environment variables match the
- * Python SDK (aegis/packages/providers.py and Aegis.__init__).
+ * Python SDK (syrx/packages/providers.py and Syrx.__init__).
  */
 
 import { API_BASE_URL } from "@/lib/api"
@@ -42,7 +42,7 @@ export function providerOf(name: string | null | undefined): ProviderInfo {
 /** Where the SDK sends its reports: the API host, without the /api path. */
 export const SDK_BACKEND_URL = API_BASE_URL.replace(/\/api$/, "")
 
-export const INSTALL_COMMAND = "pip install aegis-security-sdk"
+export const INSTALL_COMMAND = "pip install syrx-security-sdk"
 
 /** The two variables the SDK reads to report to this dashboard. */
 export function envSnippet(): string {
@@ -57,10 +57,10 @@ export function envSnippet(): string {
 export function agentSnippet(project: { name: string; provider: string }): string {
   const p = providerOf(project.provider)
   const providerNote = p.keyEnv ? `  # reads ${p.keyEnv}` : p.value === "Ollama" ? "  # runs on your machine" : ""
-  return `from aegis import Aegis, ${p.cls}
+  return `from syrx import Syrx, ${p.cls}
 
 agent = (
-    Aegis(name=${JSON.stringify(project.name)}, mode="enforce")
+    Syrx(name=${JSON.stringify(project.name)}, mode="enforce")
     .with_provider(${p.cls}())${providerNote}
     .with_tools([lookup_order, issue_refund])  # your agent's tools
     .with_hitl("dashboard")  # held calls wait in Approvals
