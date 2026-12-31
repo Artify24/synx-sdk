@@ -19,11 +19,12 @@ import { scrollToHash } from "@/lib/lenis-store"
 import { cn } from "@/lib/utils"
 
 const links = [
-  { href: "#decide", label: "How it decides" },
-  { href: "#demo", label: "Demo" },
-  { href: "#evaluation", label: "Benchmarks" },
-  { href: "#quickstart", label: "Integrate" },
-  { href: "#pricing", label: "Pricing" },
+  { href: "/#decide", label: "How it decides" },
+  { href: "/#demo", label: "Demo" },
+  { href: "/#evaluation", label: "Benchmarks" },
+  { href: "/#quickstart", label: "Integrate" },
+  { href: "/#pricing", label: "Pricing" },
+  { href: "/blog", label: "Blog" },
 ]
 
 export function SiteNav() {
@@ -71,12 +72,21 @@ export function SiteNav() {
         <ul className="ml-6 hidden items-center gap-1 lg:flex">
           {links.map((link) => (
             <li key={link.href}>
-              <a
-                href={link.href}
-                className="rounded-full px-3 py-2 text-sm text-body transition-colors duration-200 hover:bg-wash hover:text-ink"
-              >
-                {link.label}
-              </a>
+              {link.href.startsWith("/#") ? (
+                <a
+                  href={link.href}
+                  className="rounded-full px-3 py-2 text-sm text-body transition-colors duration-200 hover:bg-wash hover:text-ink"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  href={link.href}
+                  className="rounded-full px-3 py-2 text-sm text-body transition-colors duration-200 hover:bg-wash hover:text-ink"
+                >
+                  {link.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

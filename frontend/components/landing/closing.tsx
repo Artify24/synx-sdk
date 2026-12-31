@@ -70,9 +70,10 @@ const columns = [
   {
     title: "Company",
     links: [
+      { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Talk to us" },
-      { href: LINKEDIN_URL, label: "LinkedIn", external: true },
-      { href: `mailto:${CONTACT_EMAIL}`, label: "Email", external: true },
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/privacy", label: "Privacy Policy" },
       { href: "/login", label: "Sign in" },
     ],
   },
